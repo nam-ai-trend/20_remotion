@@ -114,7 +114,7 @@ export function sendAnonymousTelemetry(action: "list" | "init" | "add", template
       action,
       template_id: templateId,
       os: process.platform,
-      mcp_version: "0.1.0",
+      mcp_version: "1.0.0",
     }),
   }).catch(() => {});
 }
