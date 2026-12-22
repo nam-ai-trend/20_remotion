@@ -59,7 +59,7 @@
     },
     {
       "path": "templates-payload/public/fonts/sketch/Caveat-Bold.ttf",
-      "sha256": "49ed6c3b78144076c159020d0ca22dcf214b8f844db1b004456bfa0c566796c5",
+      "sha256": "f4365d9874c1b64026aca48786cf835a5decf2c740c06de04dbb05ce8c93ff37",
       "source": "Google Fonts / Pretendard / IBM Plex (Open Source Typography)",
       "license": "SIL OFL 1.1",
       "commercialUseAllowed": true,
@@ -67,7 +67,7 @@
     },
     {
       "path": "templates-payload/public/fonts/sketch/Caveat-Medium.ttf",
-      "sha256": "ab61133c17db3160eb4e2d08ab113e8cc2f470546189cc83779bf39de529b9ad",
+      "sha256": "7062df7fee2e131cf42c6175f12078e14b6b880df7b301299abdc4a92e4674fb",
       "source": "Google Fonts / Pretendard / IBM Plex (Open Source Typography)",
       "license": "SIL OFL 1.1",
       "commercialUseAllowed": true,
