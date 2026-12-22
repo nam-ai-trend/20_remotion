@@ -1,6 +1,6 @@
 # 남다른AI Remotion Studio MCP (`nam-ai-remotion-mcp`)
 
-Antigravity, Claude Code, Codex에서 **남다른AI Remotion `Template Cartridge`(`#01`~`#07` + `#00` 롱폼 파이프라인)**와 전체 제작 스킬을 1줄 설정으로 설치·활용할 수 있는 100% 무료 오픈소스 로컬 MCP 패키지입니다.
+Antigravity, Claude Code, Codex에서 **남다른AI Remotion 정식 모션그래픽 `Template Cartridge` 8종(`#00`~`#07`)**과 **공통 5단계 롱폼 제작 파이프라인 스킬(리서치·대본·Voice-First QA·스토리보드·렌더 QA)**을 1줄 설정으로 설치·활용할 수 있는 100% 무료 오픈소스 로컬 MCP 패키지입니다.
 
 ## 빠른 설치 (`npx`)
 - **Claude Code**: `claude mcp add nam-ai-remotion -- npx -y nam-ai-remotion-mcp`

@@ -1,0 +1,24 @@
+{
+  "id": "longform-docu",
+  "name": "롱폼 다큐멘터리 에디토리얼 (45종 키네틱 뼈대)",
+  "version": "1.0.0",
+  "fps": 30,
+  "aspectRatio": "16:9",
+  "genres": ["documentary", "history", "economy", "mystery", "investigation"],
+  "keywords": ["롱폼", "다큐", "다큐멘터리", "역사", "경제", "추리", "아카이브", "1929", "심층"],
+  "scenes": [
+    "kino_montage",
+    "archive_lighttable",
+    "halftone_dossier",
+    "data_physical",
+    "white_model",
+    "newsreel",
+    "art_deco",
+    "spreadsheet",
+    "spotlight_bridge",
+    "visual_investigation",
+    "blueprint",
+    "vertical_timeline"
+  ]
+}
+

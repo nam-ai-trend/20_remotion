@@ -96,10 +96,10 @@ async function main() {
   const summary = JSON.parse(out);
   assert.equal(summary.ok, true);
   assert.equal(summary.auditPassed, true);
-  assert.equal(summary.bundleCount, 7, "Expected 7 .tar.gz cartridge bundles");
+  assert.equal(summary.bundleCount, 8, "Expected 8 .tar.gz cartridge bundles (#00-#07)");
   assert(fs.existsSync(path.join(STAGE_DIR, "catalog.json")));
   assert(fs.existsSync(path.join(STAGE_DIR, "refs", "default-ref-voice.mp3")));
-  console.log(`[PASS] 1. R2 dry-run staged 7 cartridge bundles + SHA-256 + catalog.json`);
+  console.log(`[PASS] 1. R2 dry-run staged 8 cartridge bundles + SHA-256 + catalog.json`);
 
   // 2. Test Cloudflare Worker routes with Mock R2 & D1
   const { env, stats, daily } = createMockEnv(STAGE_DIR);
