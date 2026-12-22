@@ -23,7 +23,7 @@ function asJsonText(obj: unknown) {
 
 const server = new McpServer({
   name: "nam-ai-remotion-mcp",
-  version: "1.0.0",
+  version: "1.0.1",
 });
 
 // 1. list_templates

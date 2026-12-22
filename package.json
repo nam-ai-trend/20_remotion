@@ -1,11 +1,11 @@
 {
   "name": "nam-ai-remotion-mcp",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Namdareun AI (nam-ai) Remotion Template Cartridges & Local Studio MCP Server for Antigravity, Claude Code, and Codex",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/nam-ai-trend/20_remotion.git"
+    "url": "git+https://github.com/nam-ai-trend/20_remotion.git"
   },
   "homepage": "https://gwnam-ai.com/blog/",
   "bugs": {
@@ -13,7 +13,7 @@
   },
   "type": "module",
   "bin": {
-    "nam-ai-remotion-mcp": "./dist/index.js"
+    "nam-ai-remotion-mcp": "dist/index.js"
   },
   "files": [
     "dist",
@@ -28,7 +28,7 @@
     "README.md"
   ],
   "scripts": {
-    "build": "tsc",
+    "build": "tsc && node -e \"try{require('fs').chmodSync('dist/index.js',0o755)}catch{}\"",
     "typecheck": "tsc --noEmit",
     "build:rules": "node scripts/build_agent_rules.mjs",
     "sync:templates": "node scripts/sync_templates.mjs",
@@ -60,4 +60,3 @@
     "namdareun-ai"
   ]
 }
-
