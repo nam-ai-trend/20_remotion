@@ -1,0 +1,37 @@
+{
+  "id": "pen-and-wash",
+  "name": "Pen & Wash Storybook",
+  "description": "Warm cold-pressed paper, sepia fineliner ink, and organic watercolor wash reveal template pack with 2.5D parallax and editorial field notes.",
+  "version": "1.0.0",
+  "genres": ["동화", "야담·설화", "오디오북", "여행·문화"],
+  "secondaryGenres": ["역사 다큐멘터리", "인물 다큐", "지리·세계 탐구"],
+  "keywords": [
+    "동화",
+    "전래동화",
+    "야담",
+    "설화",
+    "오디오북",
+    "소설",
+    "여행",
+    "산책",
+    "골목",
+    "마을",
+    "수채화",
+    "스케치",
+    "편지",
+    "일기",
+    "회상",
+    "노을"
+  ],
+  "aspectRatio": "16:9",
+  "defaultFps": 30,
+  "shotDurationRangeSec": [5.0, 9.0],
+  "allowMixDefault": false,
+  "scenes": [
+    "wash_reveal",
+    "map_route",
+    "field_note",
+    "parallax_pan"
+  ]
+}
+

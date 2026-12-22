@@ -1,0 +1,51 @@
+{
+  "id": "vox-collage",
+  "name": "Vox Paper-Cutout Collage & Diorama",
+  "description": "Handcrafted stop-motion paper-cutout & corrugated cardboard diorama storytelling (plus editorial mixed-media collage charts/splits). Uses Generate-First Google Flow CLI with Master Style Bible ref lock, shared reusable scrapbook UI kit, 12fps stop-motion flutter, layered paper-paste transitions, and local OFL Vox-style typography (Playfair Display + Space Grotesk + Noto/IBM Plex KR).",
+  "version": "2.0.0",
+  "defaultScene": "collage_diorama",
+  "assetStrategy": "generate-first-with-shared-reuse",
+  "styleRef": "ref/vox-diorama/master_style_bible.png",
+  "silentNarrativeSupported": true,
+  "genres": [
+    "지식·교양",
+    "경제·금융",
+    "기업 스토리",
+    "뉴스·시사",
+    "역사 다큐멘터리",
+    "자기계발",
+    "미스터리",
+    "인물 다큐"
+  ],
+  "secondaryGenres": ["비교·순위", "과학·공학", "여행·문화"],
+  "keywords": [
+    "복스",
+    "콜라주",
+    "디오라마",
+    "페이퍼크래프트",
+    "골판지",
+    "스크랩북",
+    "종이",
+    "스톱모션",
+    "무나레이션",
+    "경제",
+    "교양",
+    "기업",
+    "트렌드",
+    "뉴스",
+    "비평",
+    "커피",
+    "문화"
+  ],
+  "aspectRatio": "16:9",
+  "defaultFps": 30,
+  "shotDurationRangeSec": [5.0, 8.0],
+  "allowMixDefault": false,
+  "scenes": [
+    "collage_diorama",
+    "collage_hero",
+    "collage_board",
+    "collage_split",
+    "collage_chart"
+  ]
+}

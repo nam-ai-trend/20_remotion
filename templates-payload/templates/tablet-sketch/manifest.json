@@ -1,0 +1,42 @@
+{
+  "id": "tablet-sketch",
+  "name": "Atelier Tablet Sketch Explainer",
+  "description": "Single-canvas digital tablet sketch explainer with grainy graphite pencil lines, off-register risograph colour blocks, two-finger camera gestures, and upgraded shading stylus.",
+  "version": "1.0.0",
+  "genres": ["과학·공학", "지식·교양", "교육·강의"],
+  "secondaryGenres": ["자기계발", "여행·문화", "역사 다큐멘터리"],
+  "keywords": [
+    "과학",
+    "원리",
+    "구조",
+    "단면도",
+    "해부",
+    "과정",
+    "강의",
+    "교육",
+    "설명",
+    "스케치",
+    "아이패드",
+    "태블릿",
+    "화이트보드",
+    "노트",
+    "화학",
+    "물리",
+    "생물",
+    "뇌과학",
+    "단풍",
+    "반도체",
+    "배터리",
+    "심리학",
+    "습관",
+    "다이어그램"
+  ],
+  "aspectRatio": "16:9",
+  "defaultFps": 30,
+  "shotDurationRangeSec": [5.0, 8.5],
+  "allowMixDefault": false,
+  "scenes": [
+    "single_canvas_page"
+  ]
+}
+

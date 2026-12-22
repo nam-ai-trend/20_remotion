@@ -1,0 +1,42 @@
+{
+  "id": "cartoon-explainer",
+  "name": "Comic History — Paper Puppet & Page Camera",
+  "description": "Authentic 19th-century printed comic-page history explainer inspired by lemo-opuscar comic-history: 24fps page camera with 12fps stop-motion brass-pin paper puppets (2D FK + 2-bone IK), engraved parchment atlas maps, physical paper actions (scissors cut, slap, stamp, tear, corner curl, 2.5D layered stack, map pin), and Flow CLI chroma-keyed puppet part sheets.",
+  "version": "4.0.0",
+  "genres": [
+    "역사 다큐멘터리",
+    "지식·교양",
+    "경제·금융"
+  ],
+  "secondaryGenres": [
+    "지정학",
+    "국제관계",
+    "기업 스토리",
+    "교육·강의"
+  ],
+  "keywords": [
+    "카툰",
+    "만화",
+    "역사",
+    "페이퍼돌",
+    "종이인형",
+    "지도",
+    "말풍선",
+    "코믹히스토리",
+    "cartoon",
+    "comic-history",
+    "explainer",
+    "paper-puppet"
+  ],
+  "aspectRatio": "16:9",
+  "defaultFps": 24,
+  "shotDurationRangeSec": [4.0, 10.0],
+  "allowMixDefault": false,
+  "scenes": [
+    "comic_map_panel",
+    "comic_civilian_panel",
+    "comic_dark_panel",
+    "comic_title_panel"
+  ]
+}
+

@@ -1,0 +1,59 @@
+{
+  "id": "kinetic-typo",
+  "name": "Swiss Kinetic Typography & Editorial Briefing",
+  "description": "Unified 100% code-driven kinetic typography & editorial data briefing cartridge. Combines full-screen beat-synced word stomps, color inversions, marquee walls, 50/50 split contrast, Swiss bar charts, and giant metric slams.",
+  "version": "2.0.0",
+  "genres": [
+    "자기계발",
+    "비교·순위",
+    "경제·금융",
+    "뉴스·시사",
+    "기업 스토리"
+  ],
+  "secondaryGenres": [
+    "지식·교양",
+    "역사 다큐멘터리",
+    "인물 다큐"
+  ],
+  "keywords": [
+    "자기계발",
+    "동기부여",
+    "습관",
+    "집중력",
+    "성공",
+    "명언",
+    "철학",
+    "타이포",
+    "키네틱",
+    "문장",
+    "카운트다운",
+    "순위",
+    "비교",
+    "경제",
+    "금융",
+    "기업",
+    "뉴스",
+    "브리핑",
+    "차트",
+    "인트로",
+    "훅",
+    "스위스",
+    "kinetic",
+    "typography",
+    "briefing"
+  ],
+  "aspectRatio": "16:9",
+  "defaultFps": 30,
+  "shotDurationRangeSec": [3.5, 7.0],
+  "allowMixDefault": false,
+  "scenes": [
+    "word_stomp",
+    "punch_hero",
+    "split_contrast",
+    "rhythm_list",
+    "metric_impact",
+    "editorial_bar_chart",
+    "chapter_bridge"
+  ]
+}
+

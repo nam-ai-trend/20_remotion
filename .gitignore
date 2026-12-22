@@ -1,0 +1,24 @@
+# Build & Dependencies
+node_modules/
+dist/
+dist-r2/
+generated-rules/
+__pycache__/
+*.pyc
+*.log
+.DS_Store
+
+# Secrets & Local Env
+.env
+.env.*
+.dev.vars
+
+# Private / Internal Studio Docs & Backups (never publish)
+PRD.md
+GLOSSARY.md
+PLAN.md
+EXP.md
+*HANDOFF*.md
+*handoff*.md
+*original_backup*
+

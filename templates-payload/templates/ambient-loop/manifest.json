@@ -1,0 +1,43 @@
+{
+  "id": "ambient-loop",
+  "name": "Seamless Atmospheric Silhouette & Particle Loop",
+  "description": "100% code-driven seamless infinite-loop ambient cartridge for sleep, meditation, healing, and calm audiobooks. Features 2D silhouette lighthouse with volumetric fog rays & warm point lights, luminous blooming particle fields, and minimalist breathing ink strokes.",
+  "version": "1.0.0",
+  "genres": [
+    "수면·명상",
+    "오디오북"
+  ],
+  "secondaryGenres": [
+    "동화",
+    "자연 다큐멘터리"
+  ],
+  "keywords": [
+    "수면",
+    "명상",
+    "힐링",
+    "앰비언트",
+    "루프",
+    "잔잔한",
+    "밤",
+    "등대",
+    "안개",
+    "파티클",
+    "수묵",
+    "휴식",
+    "오디오북",
+    "ASMR",
+    "ambient",
+    "loop",
+    "calm"
+  ],
+  "aspectRatio": "16:9",
+  "defaultFps": 30,
+  "shotDurationRangeSec": [8.0, 20.0],
+  "allowMixDefault": false,
+  "scenes": [
+    "silhouette_lighthouse",
+    "particle_bloom",
+    "ink_breath"
+  ]
+}
+

@@ -1,0 +1,12 @@
+# Reference bindings matching web_site/wrangler.jsonc
+# Integrate into the existing Astro SSR + Cloudflare Workers app (gwnam-ai.com) when ready.
+
+[vars]
+SITE_BASE_URL = "https://gwnam-ai.com"
+R2_PUBLIC_URL = "https://gwnam-ai.com/media/remotion-mcp"
+BLOG_BASE_URL = "https://gwnam-ai.com/blog"
+
+# Existing production bindings in web_site/wrangler.jsonc:
+# - R2 bucket: MEDIA -> nam-ai-media (prefix: remotion-mcp/)
+# - D1 database: DB -> nam-ai-production
+

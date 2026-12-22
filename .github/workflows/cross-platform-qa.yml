@@ -1,0 +1,36 @@
+name: Cross-Platform MCP QA (macOS & Windows)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  qa:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install & Build
+        run: |
+          npm ci --no-audit --no-fund || npm install --no-audit --no-fund
+          npm run build
+      - name: Phase 1 QA & Pre-Publish Audit
+        run: |
+          python tests/phase1_qa.py
+          python tests/phase4_windows_compat.py
+          python scripts/prepublish_audit.py
+      - name: Phase 2 & 3 MCP E2E QA
+        run: |
+          node tests/phase2_qa.mjs
+          node tests/phase3_qa.mjs
+

@@ -1,0 +1,57 @@
+{
+  "id": "map-atlas",
+  "name": "3D Editorial Map Atlas",
+  "description": "Hybrid 3D globe-to-terrain documentary explainer powered by Three.js WebGL and a crisp 2D Canvas cartographic overlay. Supports real free DEM/satellite tiles (AWS Terrarium + EOX Sentinel-2) and pure procedural relief fallback, selective bloom data ribbons, stacked-slab pillars, bathymetric cross-section cutaways, and 4 dark editorial color skins.",
+  "version": "1.0.0",
+  "genres": [
+    "지리·세계 탐구",
+    "여행·문화",
+    "역사 다큐멘터리",
+    "뉴스·시사"
+  ],
+  "secondaryGenres": [
+    "경제·금융",
+    "자연 다큐멘터리",
+    "기업 스토리",
+    "지식·교양"
+  ],
+  "keywords": [
+    "지도",
+    "지리",
+    "세계",
+    "해협",
+    "운하",
+    "항로",
+    "물류",
+    "무역",
+    "지정학",
+    "국경",
+    "전쟁",
+    "여행",
+    "경로",
+    "지구본",
+    "위성",
+    "지형",
+    "수심",
+    "단면도",
+    "해양",
+    "파이프라인",
+    "실크로드",
+    "말라카",
+    "수에즈",
+    "파나마",
+    "호르무즈",
+    "map",
+    "atlas",
+    "route",
+    "globe"
+  ],
+  "aspectRatio": "16:9",
+  "defaultFps": 30,
+  "shotDurationRangeSec": [4.5, 9.0],
+  "allowMixDefault": false,
+  "scenes": [
+    "atlas_timeline"
+  ]
+}
+
