@@ -1,6 +1,6 @@
 ---
 name: vox-diorama
-description: Produce Vox-style handcrafted paper-cutout & corrugated cardboard diorama videos using the `vox-collage` Remotion cartridge (`collage_diorama` scene). Uses Generate-First Google Flow CLI with Master Style Bible (`--ref`), shared reusable asset pool, 12fps stop-motion flutter, layered paper-paste transitions, and clean subtitle-only storytelling (optional silent narrative).
+description: Produce Vox-style animated handcrafted paper-cutout & corrugated cardboard stop-motion diorama videos using the `vox-collage` Remotion cartridge (`collage_diorama` scene). Uses Generate-First Google Flow CLI with Master Style Bible (`--ref`), Flow `i2v` 12fps stop-motion video animation (`bgVideoSrc`), Veo watermark removal (`cut-mark`), shared reusable asset pool, layered paper-paste transitions, and clean subtitle storytelling.
 ---
 
 # Vox Paper-Cutout Diorama 제작 스킬 (`vox-diorama`)
@@ -22,10 +22,11 @@ description: Produce Vox-style handcrafted paper-cutout & corrugated cardboard d
    - **상황·은유를 직접 보여주는 풀프레임 16:9 디오라마** + **하단 자막**만으로 내용을 전달한다.
    - 필요할 때만 우측 상단에 빨간 압정으로 꽂힌 **작은 찢어진 메모(`pinNote`) 0~1개**만 허용한다.
    - 오디오는 기본 **무나레이션(`silentNarrative: true`, BGM + 전환/팝 SFX만)** 또는 필요 시 Qwen3-TTS 나레이션 선택.
-5. **12fps 스톱모션 & 레이어드 모션**:
-   - `CollageDiorama`의 12fps 끊어지는 카메라 드리프트·미세 팔랑거림(`FlutterLayer`), `PaperLayerStackEntrance`(2D 종이 겹쳐 붙이기 트랜지션)을 사용한다.
+5. **실제 스톱모션 모션 (`Flow i2v` + `bgVideoSrc`) — 기본 표준**:
+   - 정지 사진만 줌/흔들림 처리하지 않고, **모든 핵심 씬을 `flow video i2v`로 12fps 핸드크래프트 스톱모션 종이공예 영상(`.mp4`)으로 애니메이션화**해 `bgVideoSrc`에 연결하는 것을 기본 표준으로 삼는다.
+   - `CollageDiorama`는 `bgVideoSrc`가 주어지면 `<OffthreadVideo>`로 영상 자체의 스톱모션 물리(손의 움직임, 저울 기울어짐, 종이 구겨짐, 김·불꽃·시계 바늘 등)를 온전히 살리고 Remotion 쪽 과도한 미세 흔들림/패닝은 자동 비활성화한다. (정지 이미지 `bgSrc`는 포스터/폴백 및 정적 컷용으로 유지)
+   - 씬 전환은 `PaperLayerStackEntrance`(2D 종이 겹쳐 붙이기 트랜지션)을 사용한다.
    - **평면 벡터 SVG 스티커(`accents`)는 남발 금지** — 실제 수제 종이 질감을 해치지 않도록 꼭 필요할 때만 최소한으로 쓴다.
-   - 킬러 씬 1~2개만 필요 시 `flow video` (`i2v`)로 짧은 실제 스톱모션 모션을 추가할 수 있다.
 
 ## 제작 절차
 1. **스토리보드 설계 (은유 & 상황극 중심)**:
@@ -43,20 +44,32 @@ description: Produce Vox-style handcrafted paper-cutout & corrugated cardboard d
 3. **씬별 풀프레임 디오라마 생성**:
    - `ref/vox-diorama/STYLE_GUIDE.md`의 표준 프롬프트 접두어 + `NO text, NO words, NO numbers, NO letters, NO labels, NO subtitle bar, NO watermark` 제약을 반드시 포함.
    - `--ref public/<ep>/master_asset_sheet.png`로 순차 생성(요청 간 2초 간격).
-4. **워터마크 제거 (`cut-mark`)**:
-   - `1376x768` Flow 출력물 우측 하단 스파클 제거:
+4. **씬별 스톱모션 영상화 (`Flow i2v`, 기본 표준)**:
+   - 생성·검수된 각 씬 스틸(`scene_01.png`~)을 `flow video i2v`에 넣어 실제 움직이는 12fps 스톱모션 클립(`16:9`, 8초)으로 변환한다. (요청 간 5초 간격, UI 타임아웃 시 1회 재시도 권장)
    ```bash
-   /usr/bin/python3 ~/.gemini/config/skills/cut-mark/scripts/remove_watermark.py <in.png> -x 1250 -y 646 -r 38 -o <out.png>
+   GFLOW_CLI_UPDATE_CHECK=0 flow video i2v \
+     -i public/<ep>/scene_01.png \
+     "Handcrafted 12fps stop-motion paper-cutout cardboard diorama animation. <씬별 구체적 물리 동작(손·저울·서랍·시계·김 등)>. Tactile stop-motion cadence, steady locked camera, warm studio lighting, no text." \
+     --aspect 16:9 --out-file public/<ep>/raw_scene_01.mp4 --json
    ```
-   - *(해상도가 다르면 우측 하단 밝기 최댓값으로 좌표를 먼저 확인한 뒤 적용한다.)*
-5. **에피소드 데이터 작성 & 검증**:
-   - `src/data/<ep>.ts`에 `VoxCollageEpisode` (`type: "collage_diorama"`, `silentNarrative: true`) 작성 및 `src/Root.tsx`에 `<Composition>` 등록.
+5. **워터마크 제거 (`cut-mark`)**:
+   - **이미지 (`1376x768`)** 우측 하단 스파클 제거:
+   ```bash
+   python3 ~/.gemini/config/skills/cut-mark/scripts/remove_watermark.py <in.png> -x 1250 -y 646 -r 38 -o <out.png>
+   ```
+   - **비디오 (`1280x720`, Veo i2v)** 우측 하단 `Veo` 워터마크 제거:
+   ```bash
+   python3 ~/.gemini/config/skills/cut-mark/scripts/remove_watermark.py public/<ep>/raw_scene_01.mp4 -x 1253 -y 699 -r 24 -o public/<ep>/scene_01_motion.mp4
+   ```
+   - *(해상도가 다르면 우측 하단 밝기 최댓값으로 좌표를 먼저 확인한 뒤 적용한다. 정리 후 `raw_scene_*.mp4` 삭제.)*
+6. **에피소드 데이터 작성 & 검증**:
+   - `src/data/<ep>.ts`에 `VoxCollageEpisode` (`type: "collage_diorama"`, 각 씬에 `bgSrc`와 함께 `bgVideoSrc: "<ep>/scene_01_motion.mp4"` 연결) 작성 및 `src/Root.tsx`에 `<Composition>` 등록.
    - 검증 3종:
      ```bash
-     /usr/bin/python3 pipeline/validate_storyboard.py --ts-episode src/data/<ep>.ts
+     python3 pipeline/validate_storyboard.py --ts-episode src/data/<ep>.ts
      pnpm typecheck
      printf "n\n" | npx remotion bundle src/index.ts --out-dir build --quiet
      ```
-6. **스틸 육안 QA → 렌더**:
-   - 전 씬 대표 스틸 + 트랜지션 중간 프레임 1장을 `npx remotion still`로 추출해 깨진 글자·워터마크·자막 가독성·압정 메모 겹침을 확인한 뒤 `npx remotion render` 실행.
+7. **프레임 육안 QA → 렌더**:
+   - 전 씬 대표 프레임 + 트랜지션 중간 프레임을 확인해 깨진 글자·`Veo` 워터마크 잔상·자막 가독성·압정 메모 겹침·실제 스톱모션 동작 여부를 검수한 뒤 `npx remotion render` 실행.
 

@@ -133,8 +133,14 @@ export interface CollageDioramaScene {
   id: string;
   type: "collage_diorama";
   durationSec: number;
-  /** Full-frame 16:9 handcrafted paper-cutout diorama image */
+  /** Full-frame 16:9 handcrafted paper-cutout diorama image (fallback / poster) */
   bgSrc: string;
+  /** Optional 16:9 animated stop-motion video clip (e.g. Flow i2v) replacing static bgSrc */
+  bgVideoSrc?: string;
+  /** Optional playback rate for bgVideoSrc (default 1) */
+  bgVideoPlaybackRate?: number;
+  /** Optional start offset in seconds for bgVideoSrc (default 0) */
+  bgVideoStartFromSec?: number;
   /** Optional separated foreground cutout layers for 2.5D stop-motion flutter */
   fgLayers?: DioramaLayer[];
   /** Optional single small pinned torn-paper note (no giant PPT cards!) */

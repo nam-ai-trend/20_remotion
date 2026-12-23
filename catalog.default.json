@@ -20,9 +20,9 @@
     {
       "code": "#02",
       "id": "vox-collage",
-      "version": "2.0.0",
+      "version": "2.1.0",
       "name": "Vox 종이 컷아웃 & 골판지 디오라마",
-      "summary": "핸드크래프트 골판지·종이 컷아웃 디오라마, 12fps 스톱모션 플러터, 종이 덧대기 전환, 무나레이션 자막 지원",
+      "summary": "핸드크래프트 골판지·종이 컷아웃 디오라마, Flow i2v 12fps 실사 스톱모션 영상 배경(bgVideoSrc), 종이 덧대기 전환, 무나레이션 자막 지원",
       "fps": 30,
       "genres": ["economy", "business", "finance", "trend"],
       "keywords": ["경제", "금융", "기업", "트렌드", "디오라마", "콜라주"],
