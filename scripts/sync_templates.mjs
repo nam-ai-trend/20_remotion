@@ -40,11 +40,16 @@ function copyDir(src, dst) {
   }
 }
 
-fs.rmSync(PAYLOAD_ROOT, { recursive: true, force: true });
+// Sync only managed paths so standalone cartridges (e.g. #00 longform-docu) are preserved.
+fs.mkdirSync(PAYLOAD_ROOT, { recursive: true });
+fs.rmSync(path.join(PAYLOAD_ROOT, "core"), { recursive: true, force: true });
 copyDir(path.join(REPO_ROOT, "src", "core"), path.join(PAYLOAD_ROOT, "core"));
 for (const id of TEMPLATE_IDS) {
-  copyDir(path.join(REPO_ROOT, "src", "templates", id), path.join(PAYLOAD_ROOT, "templates", id));
+  const dst = path.join(PAYLOAD_ROOT, "templates", id);
+  fs.rmSync(dst, { recursive: true, force: true });
+  copyDir(path.join(REPO_ROOT, "src", "templates", id), dst);
 }
+fs.rmSync(path.join(PAYLOAD_ROOT, "public", "fonts"), { recursive: true, force: true });
 copyDir(path.join(REPO_ROOT, "public", "fonts"), path.join(PAYLOAD_ROOT, "public", "fonts"));
 
 // Auto-register synced OFL fonts in ASSET_LICENSE_MANIFEST.json for prepublish_audit.py
