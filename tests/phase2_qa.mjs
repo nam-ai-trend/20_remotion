@@ -82,13 +82,22 @@ async function main() {
     assert(fs.existsSync(path.join(tmpDir, "ref", "ref_voice.mp3")));
     assert(fs.existsSync(path.join(tmpDir, ".studio-manifest.json")));
     assert(fs.existsSync(path.join(tmpDir, "src", "templates", "kinetic-typo", "index.tsx")));
-    console.log(`[PASS] 4. init_studio scaffolded workspace + 3-agent rules + ref_voice.mp3 + manifest`);
+    const pkgJson = JSON.parse(fs.readFileSync(path.join(tmpDir, "package.json"), "utf8"));
+    assert.deepEqual(pkgJson.pnpm?.onlyBuiltDependencies, ["esbuild"], "Expected pnpm.onlyBuiltDependencies=[esbuild]");
+    const regAfterInit = fs.readFileSync(path.join(tmpDir, "src", "core", "registry.ts"), "utf8");
+    assert(regAfterInit.includes("../templates/kinetic-typo"), "registry.ts should import kinetic-typo");
+    assert(!regAfterInit.includes("../templates/vox-collage"), "registry.ts must not import uninstalled vox-collage");
+    assert(!regAfterInit.includes("../templates/ambient-loop"), "registry.ts must not import uninstalled ambient-loop");
+    console.log(`[PASS] 4. init_studio scaffolded workspace + dynamic registry.ts + pnpm esbuild config`);
 
     // 5. add_template + anti-overwrite check
     const addOk = parseToolJson(
       await client.callTool({ name: "add_template", arguments: { targetDir: tmpDir, id: "ambient-loop" } }),
     );
     assert.equal(addOk.ok, true);
+    const regAfterAdd = fs.readFileSync(path.join(tmpDir, "src", "core", "registry.ts"), "utf8");
+    assert(regAfterAdd.includes("../templates/kinetic-typo"), "registry.ts should keep kinetic-typo");
+    assert(regAfterAdd.includes("../templates/ambient-loop"), "registry.ts should add ambient-loop");
     const addDup = parseToolJson(
       await client.callTool({ name: "add_template", arguments: { targetDir: tmpDir, id: "ambient-loop" } }),
     );

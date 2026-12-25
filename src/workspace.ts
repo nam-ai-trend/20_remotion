@@ -154,6 +154,9 @@ function writeStarterFiles(targetDir: string): void {
             "@types/three": "^0.175.0",
             typescript: "^5.8.2",
           },
+          pnpm: {
+            onlyBuiltDependencies: ["esbuild"],
+          },
         },
         null,
         2,
@@ -254,6 +257,122 @@ async function installTemplateFiles(tpl: TemplateCatalogEntry, dstTpl: string): 
   return "bundled_local";
 }
 
+export function syncTemplateRegistry(targetDir: string): string[] {
+  const templatesDir = path.join(targetDir, "src", "templates");
+  const coreDir = path.join(targetDir, "src", "core");
+  const registryPath = path.join(coreDir, "registry.ts");
+
+  const entries: Array<{ id: string; exportName: string }> = [];
+  if (fs.existsSync(templatesDir)) {
+    const dirs = fs
+      .readdirSync(templatesDir, { withFileTypes: true })
+      .filter((d) => d.isDirectory())
+      .map((d) => d.name)
+      .sort();
+
+    for (const id of dirs) {
+      const indexTsx = path.join(templatesDir, id, "index.tsx");
+      const indexTs = path.join(templatesDir, id, "index.ts");
+      const entryFile = fs.existsSync(indexTsx) ? indexTsx : fs.existsSync(indexTs) ? indexTs : null;
+      if (!entryFile) continue;
+
+      const content = fs.readFileSync(entryFile, "utf8");
+      const match = content.match(/export\s+const\s+([a-z][A-Za-z0-9_]*Template)\s*:\s*TemplateEntry\b/);
+      if (!match) continue; // Safely skips non-cartridge templates (e.g. #00 longform-docu)
+
+      entries.push({ id, exportName: match[1] });
+    }
+  }
+
+  const importLines = entries.map(
+    (e) => `import { ${e.exportName} } from "../templates/${e.id}";`,
+  );
+  const registryLines = entries.map(
+    (e) => `  [${e.exportName}.manifest.id]: ${e.exportName},`,
+  );
+
+  const registrySource = `${importLines.length ? `${importLines.join("\n")}\n` : ""}import type { ResolveTemplateQuery, ResolveTemplateResult, TemplateEntry } from "./contract";
+
+/**
+ * Isolated Template Cartridge Registry (auto-synced to installed templates).
+ * Rule: Templates inside src/templates/<id>/ MUST NOT import each other.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export const TEMPLATE_REGISTRY: Record<string, TemplateEntry<any>> = {
+${registryLines.join("\n")}${registryLines.length ? "\n" : ""}};
+
+export const listTemplates = () => Object.values(TEMPLATE_REGISTRY).map((t) => t.manifest);
+
+export const getTemplateById = (id: string): TemplateEntry | undefined => TEMPLATE_REGISTRY[id];
+
+/**
+ * Resolve a template either manually (explicit ID) or automatically by scoring
+ * genre and keyword matches against each cartridge's manifest.json.
+ */
+export const resolveTemplate = (query: ResolveTemplateQuery): ResolveTemplateResult => {
+  if (query.template !== "auto") {
+    const manual = getTemplateById(query.template);
+    if (!manual) {
+      throw new Error(
+        \`Unknown template "\${query.template}". Available: \${Object.keys(TEMPLATE_REGISTRY).join(", ")}\`
+      );
+    }
+    return {
+      entry: manual,
+      mode: "manual",
+      score: 100,
+      reason: \`Manually locked to "\${manual.manifest.id}".\`,
+    };
+  }
+
+  const genre = (query.genre ?? "").trim().toLowerCase();
+  const keywords = (query.keywords ?? []).map((k) => k.trim().toLowerCase()).filter(Boolean);
+
+  let best: ResolveTemplateResult | null = null;
+
+  for (const entry of Object.values(TEMPLATE_REGISTRY)) {
+    const { manifest } = entry;
+    let score = 0;
+    const reasons: string[] = [];
+
+    if (genre && manifest.genres.some((g) => g.toLowerCase() === genre)) {
+      score += 50;
+      reasons.push(\`primary genre match (\${genre})\`);
+    } else if (genre && manifest.secondaryGenres?.some((g) => g.toLowerCase() === genre)) {
+      score += 20;
+      reasons.push(\`secondary genre match (\${genre})\`);
+    }
+
+    const matchedKeywords = keywords.filter((kw) =>
+      manifest.keywords.some((mk) => mk.toLowerCase().includes(kw) || kw.includes(mk.toLowerCase()))
+    );
+    if (matchedKeywords.length > 0) {
+      score += matchedKeywords.length * 10;
+      reasons.push(\`keywords: \${matchedKeywords.join(", ")}\`);
+    }
+
+    if (!best || score > best.score) {
+      best = {
+        entry,
+        mode: "auto",
+        score,
+        reason: reasons.length > 0 ? reasons.join("; ") : "fallback default",
+      };
+    }
+  }
+
+  if (!best) {
+    throw new Error("TEMPLATE_REGISTRY is empty.");
+  }
+  return best;
+};
+`;
+
+  fs.mkdirSync(coreDir, { recursive: true });
+  fs.writeFileSync(registryPath, registrySource, "utf8");
+  return entries.map((e) => e.id);
+}
+
 export async function initStudio(opts: {
   targetDir: string;
   templates: TemplateCatalogEntry[];
@@ -329,9 +448,11 @@ export async function initStudio(opts: {
   }
 
   saveManifest(targetDir, manifest);
+  const registeredTemplates = syncTemplateRegistry(targetDir);
   return {
     targetDir,
     installedTemplates: installed,
+    registeredTemplates,
     skippedExisting,
     generatedRulesCount: generatedRules.length,
     refVoicePath: "ref/ref_voice.mp3",
@@ -367,11 +488,13 @@ export async function addTemplate(opts: { targetDir: string; template: TemplateC
     files: hashDirectory(dstTpl, targetDir),
   };
   saveManifest(targetDir, manifest);
+  const registeredTemplates = syncTemplateRegistry(targetDir);
   return {
     ok: true,
     id: opts.template.id,
     version: opts.template.version,
     source,
+    registeredTemplates,
     targetDir,
   };
 }
@@ -438,6 +561,7 @@ export async function updateTemplate(opts: { targetDir: string; template: Templa
     files: hashDirectory(dstTpl, targetDir),
   };
   saveManifest(targetDir, nextManifest);
+  syncTemplateRegistry(targetDir);
 
   return {
     ok: true,
@@ -490,6 +614,7 @@ export function rollbackTemplate(opts: { targetDir: string; id: string; backupId
     };
     saveManifest(targetDir, manifest);
   }
+  syncTemplateRegistry(targetDir);
 
   return {
     ok: true,
