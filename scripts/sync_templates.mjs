@@ -24,16 +24,17 @@ const TEMPLATE_IDS = [
   "ambient-loop",
 ];
 
-function copyDir(src, dst) {
+function copyDir(src, dst, excludeDirs = new Set()) {
   if (!fs.existsSync(src)) {
     throw new Error(`Source directory not found: ${src}`);
   }
   fs.mkdirSync(dst, { recursive: true });
   for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
+    if (entry.name === ".DS_Store" || excludeDirs.has(entry.name)) continue;
     const s = path.join(src, entry.name);
     const d = path.join(dst, entry.name);
     if (entry.isDirectory()) {
-      copyDir(s, d);
+      copyDir(s, d, excludeDirs);
     } else if (entry.isFile()) {
       fs.copyFileSync(s, d);
     }
@@ -52,26 +53,28 @@ for (const id of TEMPLATE_IDS) {
 fs.rmSync(path.join(PAYLOAD_ROOT, "public", "fonts"), { recursive: true, force: true });
 copyDir(path.join(REPO_ROOT, "public", "fonts"), path.join(PAYLOAD_ROOT, "public", "fonts"));
 
-// Sync shared SFX, shared textures, and template style reference packs
+// Sync shared SFX, shared textures/cutouts, and template style reference packs
 const EXTRA_ASSET_DIRS = [
   { src: path.join(REPO_ROOT, "public", "sfx"), dst: path.join(PAYLOAD_ROOT, "public", "sfx") },
-  { src: path.join(REPO_ROOT, "public", "shared", "vox-diorama"), dst: path.join(PAYLOAD_ROOT, "public", "shared", "vox-diorama") },
-  { src: path.join(REPO_ROOT, "ref", "vox-diorama"), dst: path.join(PAYLOAD_ROOT, "ref", "vox-diorama") },
+  { src: path.join(REPO_ROOT, "public", "shared", "vox-assets"), dst: path.join(PAYLOAD_ROOT, "public", "shared", "vox-assets") },
+  { src: path.join(REPO_ROOT, "ref", "vox-diorama"), dst: path.join(PAYLOAD_ROOT, "ref", "vox-diorama"), exclude: new Set(["rea_analysis"]) },
   { src: path.join(REPO_ROOT, "ref", "comic-history"), dst: path.join(PAYLOAD_ROOT, "ref", "comic-history") },
 ];
-for (const { src, dst } of EXTRA_ASSET_DIRS) {
+for (const { src, dst, exclude } of EXTRA_ASSET_DIRS) {
   if (fs.existsSync(src)) {
     fs.rmSync(dst, { recursive: true, force: true });
-    copyDir(src, dst);
+    copyDir(src, dst, exclude || new Set());
   }
 }
 
-// Sync pre-render static validator into templates-payload/pipeline/
-const validatorSrc = path.join(REPO_ROOT, "pipeline", "validate_storyboard.py");
-const validatorDst = path.join(PAYLOAD_ROOT, "pipeline", "validate_storyboard.py");
-if (fs.existsSync(validatorSrc)) {
-  fs.mkdirSync(path.dirname(validatorDst), { recursive: true });
-  fs.copyFileSync(validatorSrc, validatorDst);
+// Sync pre-render static validator & Vox asset slicer into templates-payload/pipeline/
+for (const scriptName of ["validate_storyboard.py", "vox_asset_lib.py"]) {
+  const scriptSrc = path.join(REPO_ROOT, "pipeline", scriptName);
+  const scriptDst = path.join(PAYLOAD_ROOT, "pipeline", scriptName);
+  if (fs.existsSync(scriptSrc)) {
+    fs.mkdirSync(path.dirname(scriptDst), { recursive: true });
+    fs.copyFileSync(scriptSrc, scriptDst);
+  }
 }
 
 // Auto-register synced OFL fonts, CC0/procedural SFX, and style reference assets in ASSET_LICENSE_MANIFEST.json

@@ -394,10 +394,16 @@ function syncTemplateSupportAssets(targetDir: string, templateId: string): void 
     if (fs.existsSync(refSrc) && !fs.existsSync(refDst)) {
       copyDirRecursive(refSrc, refDst);
     }
-    const sharedSrc = path.join(PAYLOAD_ROOT, "public", "shared", "vox-diorama");
-    const sharedDst = path.join(targetDir, "public", "shared", "vox-diorama");
+    const sharedSrc = path.join(PAYLOAD_ROOT, "public", "shared", "vox-assets");
+    const sharedDst = path.join(targetDir, "public", "shared", "vox-assets");
     if (fs.existsSync(sharedSrc) && !fs.existsSync(sharedDst)) {
       copyDirRecursive(sharedSrc, sharedDst);
+    }
+    const slicerSrc = path.join(PAYLOAD_ROOT, "pipeline", "vox_asset_lib.py");
+    const slicerDst = path.join(targetDir, "pipeline", "vox_asset_lib.py");
+    if (fs.existsSync(slicerSrc) && !fs.existsSync(slicerDst)) {
+      fs.mkdirSync(path.dirname(slicerDst), { recursive: true });
+      fs.copyFileSync(slicerSrc, slicerDst);
     }
   } else if (templateId === "cartoon-explainer") {
     const refSrc = path.join(PAYLOAD_ROOT, "ref", "comic-history");

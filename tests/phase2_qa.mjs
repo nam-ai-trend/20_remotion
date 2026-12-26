@@ -114,7 +114,12 @@ async function main() {
     assert.equal(addVox.ok, true);
     assert(fs.existsSync(path.join(tmpDir, "ref", "vox-diorama", "master_style_bible.png")), "Expected vox-diorama master_style_bible.png");
     assert(fs.existsSync(path.join(tmpDir, "ref", "vox-diorama", "STYLE_GUIDE.md")), "Expected vox-diorama STYLE_GUIDE.md");
-    assert(fs.existsSync(path.join(tmpDir, "public", "shared", "vox-diorama", "paper_cream.jpg")), "Expected vox-diorama paper_cream.jpg");
+    assert(fs.existsSync(path.join(tmpDir, "ref", "vox-diorama", "ASSETS.md")), "Expected vox-diorama ASSETS.md");
+    assert(
+      fs.existsSync(path.join(tmpDir, "public", "shared", "vox-assets", "backgrounds", "paper_cream.jpg")),
+      "Expected vox-assets paper_cream.jpg",
+    );
+    assert(fs.existsSync(path.join(tmpDir, "pipeline", "vox_asset_lib.py")), "Expected pipeline/vox_asset_lib.py");
 
     const addComic = parseToolJson(
       await client.callTool({ name: "add_template", arguments: { targetDir: tmpDir, id: "cartoon-explainer" } }),

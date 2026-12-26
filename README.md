@@ -38,14 +38,14 @@ Antigravity, Claude Code, Codex, Gemini Agent, GPT Work, Pickle, Muse 등 다양
 
 - **멀티 에이전트 자동 인지 & 용도별 3단계 에셋 라우팅**:
   - MCP 연결 시 호스트 클라이언트(**Antigravity · Gemini Agent · GPT Work · Codex · Pickle · Muse · Claude Code**)를 자동 감지합니다.
-  - **1순위 (`flow-cli`)**: Google Flow CLI(`gflow-cli`)로 `--ref` 마스터 스타일 락 디오라마 및 `i2v` 12fps 스톱모션 영상(`bgVideoSrc`) 생성
+  - **1순위 (`flow-cli`)**: Google Flow CLI(`gflow-cli`)로 `--ref` 마스터 스타일 락 크로마그린 3×2/4×2 에셋 팩 생성 → `pipeline/vox_asset_lib.py` 자동 슬라이싱 및 공용 라이브러리 누적 재사용
   - **2순위 (`agent-native`)**: Flow 미로그인 환경이거나 빠른 정지 삽화가 필요할 때 호스트 에이전트 내장 이미지 생성기로 바로 생성해 `public/<episode>/`에 연결
   - **3순위 (`byoa-assets`)**: 사용자가 보유한 로컬 이미지·영상 직접 주입
 - **동반 CLI 자동 설치 & 로그인 알림 (`postinstall` + `check_env` + `init_studio`)**:
   - 설치 시 **`notebooklm-mcp-cli`**(0원 심층 리서치)와 **`gflow-cli`**(Google Flow 이미지·영상 생성)를 자동 설치합니다. *(오프라인/제한 환경에서도 안전하게 스킵)*
   - `check_env` 및 `init_studio` 실행 시 미설치 또는 Google 미로그인 상태라면 `nlm login` / `flow auth login` 안내 알림(`alerts`)을 자동으로 표시합니다. (로그인은 반드시 본인 Google 계정으로 웹 브라우저에서 진행)
 - **완성형 번들 에셋 & 동적 레지스트리**:
-  - SIL OFL 폰트 18종, 공용 스튜디오 효과음(`public/sfx/` 8종), `vox-diorama` 마스터 스타일 바이블(`ref/vox-diorama/`) 및 종이 텍스처, `comic-history` 모직포 스타일 앵커(`ref/comic-history/`)를 자동 배치합니다.
+  - SIL OFL 폰트 18종, 공용 스튜디오 효과음(`public/sfx/` 8종), `vox-diorama` 마스터 스타일 바이블(`ref/vox-diorama/`)·38종 공용 컷아웃 에셋(`public/shared/vox-assets/`)·자동 슬라이서(`pipeline/vox_asset_lib.py`), `comic-history` 모직포 스타일 앵커(`ref/comic-history/`)와 Three.js 3D 의존성(`three`, `@remotion/three`, `@react-three/fiber`)을 자동 배치합니다.
   - 일부 템플릿만 선택해 초기화하거나 `add_template`으로 추가해도 `src/core/registry.ts`가 자동 동기화되어 `pnpm typecheck`가 즉시 통과합니다.
 - **리텐션 기반 8-Pass 대본 스킬 (`docu-script`)**:
   - 4단계 리텐션 뼈대(2박자 직격 훅 · 인과/2중 오픈 루프/에스컬레이션 본론 · 80~90% 회수 · 깔끔한 마무리), 정성 QA & Auto-Fix 수정 레시피, 엄격한 한국어 TTS 발음 정규화 규칙을 기본 탑재합니다.
@@ -63,7 +63,7 @@ Antigravity, Claude Code, Codex, Gemini Agent, GPT Work, Pickle, Muse 등 다양
 | 코드 | ID | 설명 |
 | :---: | :--- | :--- |
 | **`#01`** | `cartoon-explainer` | 19세기 Comic History 모직포·판지 관절 인형 (`24fps` 카메라 + `12fps` 스톱모션) |
-| **`#02`** | `vox-collage` | Vox 종이 컷아웃 & 골판지 디오라마 (`Flow i2v` 스톱모션 영상 배경 `bgVideoSrc`, 대형 압정 메모) |
+| **`#02`** | `vox-collage` | Vox 종이 컷아웃 & Three.js 3D 코드 디오라마 (`v3.0`: Hero Scale 60~80%, 대사 1:1 Beat-Lock & Hold, 38종 공용 에셋 + 물리·리깅) |
 | **`#03`** | `map-atlas` | Three.js 3D 에디토리얼 지도 아틀라스 (실측 DEM/위성 + 프로시저럴 폴백) |
 | **`#04`** | `kinetic-typo` | 스위스 키네틱 타이포 & 에디토리얼 브리핑 (100% 코드 구동, 에셋 0원) |
 | **`#05`** | `tablet-sketch` | 아틀리에 태블릿 스케치 익스플레이너 (단일 캔버스 연필·스타일러스 드로잉) |

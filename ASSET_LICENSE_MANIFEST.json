@@ -218,7 +218,7 @@
       "redistributable": true
     },
     {
-      "path": "templates-payload/public/shared/vox-diorama/paper_cream.jpg",
+      "path": "templates-payload/public/shared/vox-assets/backgrounds/paper_cream.jpg",
       "sha256": "e9fd7e223318d1bcea591b73229392d2c80a9c6344b4d0e22d7c7220136319a5",
       "source": "Namdareun AI original paper textures (vox-diorama)",
       "license": "CC0 1.0 Universal",
@@ -226,8 +226,296 @@
       "redistributable": true
     },
     {
-      "path": "templates-payload/public/shared/vox-diorama/paper_green.jpg",
+      "path": "templates-payload/public/shared/vox-assets/backgrounds/paper_green.jpg",
       "sha256": "58d9b3772e7bd3380bd78acde44ab7c7ec60f00afc7a43058951702041c3ba81",
+      "source": "Namdareun AI original paper textures (vox-diorama)",
+      "license": "CC0 1.0 Universal",
+      "commercialUseAllowed": true,
+      "redistributable": true
+    },
+    {
+      "path": "templates-payload/public/shared/vox-assets/backgrounds/stage_night_room.png",
+      "sha256": "eed906b3d52bbca6a0c8d5a81fc769f828c3013b50b18db89e2f7e46955ce70a",
+      "source": "Namdareun AI original paper textures (vox-diorama)",
+      "license": "CC0 1.0 Universal",
+      "commercialUseAllowed": true,
+      "redistributable": true
+    },
+    {
+      "path": "templates-payload/public/shared/vox-assets/backgrounds/stage_studio_tabletop.png",
+      "sha256": "0bfd9ca9cbb9589a0c7ff396fd41349152c2a343e1970d473c682fc643e9f4d9",
+      "source": "Namdareun AI original paper textures (vox-diorama)",
+      "license": "CC0 1.0 Universal",
+      "commercialUseAllowed": true,
+      "redistributable": true
+    },
+    {
+      "path": "templates-payload/public/shared/vox-assets/backgrounds/stage_theater_warm.png",
+      "sha256": "9d66b0418d6d53173e3d9759d820c09e1e47bbff1bcfc8ff66ab2d6fb0bf4ab2",
+      "source": "Namdareun AI original paper textures (vox-diorama)",
+      "license": "CC0 1.0 Universal",
+      "commercialUseAllowed": true,
+      "redistributable": true
+    },
+    {
+      "path": "templates-payload/public/shared/vox-assets/backgrounds/stage_topdown_desk.png",
+      "sha256": "021cb6c42c76b98b84744365c49c877b152d30a6d57c68d5be16cce07fd64abb",
+      "source": "Namdareun AI original paper textures (vox-diorama)",
+      "license": "CC0 1.0 Universal",
+      "commercialUseAllowed": true,
+      "redistributable": true
+    },
+    {
+      "path": "templates-payload/public/shared/vox-assets/characters/char_barista.png",
+      "sha256": "3673c0f7adb842556fd1829f08c0378ab4cab4bff45d4e6f6a8344cd28490ccc",
+      "source": "Namdareun AI original paper textures (vox-diorama)",
+      "license": "CC0 1.0 Universal",
+      "commercialUseAllowed": true,
+      "redistributable": true
+    },
+    {
+      "path": "templates-payload/public/shared/vox-assets/characters/char_customer.png",
+      "sha256": "7ba9658c7108557ce3827f1aa39d52b4f7c21408a7cdefb5d9880e723fe62706",
+      "source": "Namdareun AI original paper textures (vox-diorama)",
+      "license": "CC0 1.0 Universal",
+      "commercialUseAllowed": true,
+      "redistributable": true
+    },
+    {
+      "path": "templates-payload/public/shared/vox-assets/characters/prop_reaching_hand.png",
+      "sha256": "2d8bd12c28e1c3ad22c538f63c5043fa6d5d2fd07af5cd86fa1cb9186e25122b",
+      "source": "Namdareun AI original paper textures (vox-diorama)",
+      "license": "CC0 1.0 Universal",
+      "commercialUseAllowed": true,
+      "redistributable": true
+    },
+    {
+      "path": "templates-payload/public/shared/vox-assets/icons/icon_paper_arrow.png",
+      "sha256": "252084dddfc5786649528e3c2816b45792aeee41ce8e7ea7f82335adf01fd332",
+      "source": "Namdareun AI original paper textures (vox-diorama)",
+      "license": "CC0 1.0 Universal",
+      "commercialUseAllowed": true,
+      "redistributable": true
+    },
+    {
+      "path": "templates-payload/public/shared/vox-assets/icons/icon_paper_lightning.png",
+      "sha256": "fcfcf7f82b1204ca40e6c6b8a703f7449d6100e69bc0d9aa29e4683c42f42cde",
+      "source": "Namdareun AI original paper textures (vox-diorama)",
+      "license": "CC0 1.0 Universal",
+      "commercialUseAllowed": true,
+      "redistributable": true
+    },
+    {
+      "path": "templates-payload/public/shared/vox-assets/props/part_scale_base.png",
+      "sha256": "6764add2fb5d1a4430f8462e07557d2693e21862ce6ce2a0d87035feac76ac68",
+      "source": "Namdareun AI original paper textures (vox-diorama)",
+      "license": "CC0 1.0 Universal",
+      "commercialUseAllowed": true,
+      "redistributable": true
+    },
+    {
+      "path": "templates-payload/public/shared/vox-assets/props/part_scale_beam.png",
+      "sha256": "24f7a729d40d2109c75a3b844909922408831659eccf4511c5229279b9023513",
+      "source": "Namdareun AI original paper textures (vox-diorama)",
+      "license": "CC0 1.0 Universal",
+      "commercialUseAllowed": true,
+      "redistributable": true
+    },
+    {
+      "path": "templates-payload/public/shared/vox-assets/props/part_scale_pan.png",
+      "sha256": "971e430062e10887013799d170c6e6dfd90ae7fabdb460dd7af6c4347f40b3d8",
+      "source": "Namdareun AI original paper textures (vox-diorama)",
+      "license": "CC0 1.0 Universal",
+      "commercialUseAllowed": true,
+      "redistributable": true
+    },
+    {
+      "path": "templates-payload/public/shared/vox-assets/props/prop_balance_scale.png",
+      "sha256": "0dfd14bb648b4992489033cd519b8fa02ad4164d189f591fa9704621b5c36cc9",
+      "source": "Namdareun AI original paper textures (vox-diorama)",
+      "license": "CC0 1.0 Universal",
+      "commercialUseAllowed": true,
+      "redistributable": true
+    },
+    {
+      "path": "templates-payload/public/shared/vox-assets/props/prop_banknote_flying.png",
+      "sha256": "4cb5a5b19e7593437db31bde5375a3a94a2df27d27447e208951383e0d33dd26",
+      "source": "Namdareun AI original paper textures (vox-diorama)",
+      "license": "CC0 1.0 Universal",
+      "commercialUseAllowed": true,
+      "redistributable": true
+    },
+    {
+      "path": "templates-payload/public/shared/vox-assets/props/prop_cafe_counter.png",
+      "sha256": "567f6d5f80c749125f9bbed08f76fe57ec6fc0140344af8aeb7b7e266a388b4f",
+      "source": "Namdareun AI original paper textures (vox-diorama)",
+      "license": "CC0 1.0 Universal",
+      "commercialUseAllowed": true,
+      "redistributable": true
+    },
+    {
+      "path": "templates-payload/public/shared/vox-assets/props/prop_cafe_shop.png",
+      "sha256": "6952968d38e8c757370bd0fdc7947ed805f8738b2f112ee4097aeebc4d28dd76",
+      "source": "Namdareun AI original paper textures (vox-diorama)",
+      "license": "CC0 1.0 Universal",
+      "commercialUseAllowed": true,
+      "redistributable": true
+    },
+    {
+      "path": "templates-payload/public/shared/vox-assets/props/prop_cardboard_drawer.png",
+      "sha256": "31746d52088f835286f7f2e01ea0605b530324c3aaceefb78f7a9b4e591511c8",
+      "source": "Namdareun AI original paper textures (vox-diorama)",
+      "license": "CC0 1.0 Universal",
+      "commercialUseAllowed": true,
+      "redistributable": true
+    },
+    {
+      "path": "templates-payload/public/shared/vox-assets/props/prop_cardboard_sofa.png",
+      "sha256": "7bc266ae395fe3d56513f2a32322ffebb23ebea9db272c949e1f1539e09ab77e",
+      "source": "Namdareun AI original paper textures (vox-diorama)",
+      "license": "CC0 1.0 Universal",
+      "commercialUseAllowed": true,
+      "redistributable": true
+    },
+    {
+      "path": "templates-payload/public/shared/vox-assets/props/prop_coffee_beans.png",
+      "sha256": "cc263212090eb9ffc5aedc8d84d682cdd55156f13eb78cdfb753cc81bf288ea6",
+      "source": "Namdareun AI original paper textures (vox-diorama)",
+      "license": "CC0 1.0 Universal",
+      "commercialUseAllowed": true,
+      "redistributable": true
+    },
+    {
+      "path": "templates-payload/public/shared/vox-assets/props/prop_coffee_cup.png",
+      "sha256": "e68ac84c1caf766b4013d8f7da5c2a803767473b00f6fc752189f16901e6d1c4",
+      "source": "Namdareun AI original paper textures (vox-diorama)",
+      "license": "CC0 1.0 Universal",
+      "commercialUseAllowed": true,
+      "redistributable": true
+    },
+    {
+      "path": "templates-payload/public/shared/vox-assets/props/prop_coffee_cup_cream.png",
+      "sha256": "44c9a7f4675ab60c0770d84e4fd0495d6c42314590916aa8281760141ad3eabb",
+      "source": "Namdareun AI original paper textures (vox-diorama)",
+      "license": "CC0 1.0 Universal",
+      "commercialUseAllowed": true,
+      "redistributable": true
+    },
+    {
+      "path": "templates-payload/public/shared/vox-assets/props/prop_coin_stack.png",
+      "sha256": "6c855d212c9fc4a17bd45d642464c7f38ca8063ef92fca0760ee1d48e78ffcf0",
+      "source": "Namdareun AI original paper textures (vox-diorama)",
+      "license": "CC0 1.0 Universal",
+      "commercialUseAllowed": true,
+      "redistributable": true
+    },
+    {
+      "path": "templates-payload/public/shared/vox-assets/props/prop_crumpled_kraft.png",
+      "sha256": "9db1ede198d95c135b75a0f9b27a84f1ce3305ba08e91ed57d7be075f546d5a9",
+      "source": "Namdareun AI original paper textures (vox-diorama)",
+      "license": "CC0 1.0 Universal",
+      "commercialUseAllowed": true,
+      "redistributable": true
+    },
+    {
+      "path": "templates-payload/public/shared/vox-assets/props/prop_crumpled_newsprint.png",
+      "sha256": "4b5da36ecf96ba5a1e3f68500a7fc031b4a90ed6b797495e7d1fde056cda4c34",
+      "source": "Namdareun AI original paper textures (vox-diorama)",
+      "license": "CC0 1.0 Universal",
+      "commercialUseAllowed": true,
+      "redistributable": true
+    },
+    {
+      "path": "templates-payload/public/shared/vox-assets/props/prop_espresso_machine.png",
+      "sha256": "4098efa7dbc7c4b081fa41fa54a2e7273cd8da987859aeb6d0924fafc9effb57",
+      "source": "Namdareun AI original paper textures (vox-diorama)",
+      "license": "CC0 1.0 Universal",
+      "commercialUseAllowed": true,
+      "redistributable": true
+    },
+    {
+      "path": "templates-payload/public/shared/vox-assets/props/prop_folder_docs.png",
+      "sha256": "38e0bfbd54f259803b22225115744e679bae27226dca2f25b69289488faadbbe",
+      "source": "Namdareun AI original paper textures (vox-diorama)",
+      "license": "CC0 1.0 Universal",
+      "commercialUseAllowed": true,
+      "redistributable": true
+    },
+    {
+      "path": "templates-payload/public/shared/vox-assets/props/prop_open_drawer_single.png",
+      "sha256": "55bc1297f2a7d365e98da1d9254009ed4e78bc5e134598afb941f80d6af6304c",
+      "source": "Namdareun AI original paper textures (vox-diorama)",
+      "license": "CC0 1.0 Universal",
+      "commercialUseAllowed": true,
+      "redistributable": true
+    },
+    {
+      "path": "templates-payload/public/shared/vox-assets/props/prop_pencil_stub.png",
+      "sha256": "46cdbcb901b2b7820a0768dda71050b639301d5699d3252125f3b18e27f78449",
+      "source": "Namdareun AI original paper textures (vox-diorama)",
+      "license": "CC0 1.0 Universal",
+      "commercialUseAllowed": true,
+      "redistributable": true
+    },
+    {
+      "path": "templates-payload/public/shared/vox-assets/props/prop_receipt_stack.png",
+      "sha256": "b5e821f4b5159df635f2a7b3b5fc7ad60302e619844af8479136a3658fbd6dba",
+      "source": "Namdareun AI original paper textures (vox-diorama)",
+      "license": "CC0 1.0 Universal",
+      "commercialUseAllowed": true,
+      "redistributable": true
+    },
+    {
+      "path": "templates-payload/public/shared/vox-assets/props/prop_retro_clock.png",
+      "sha256": "64690c0b489f10c608c1e1e8d2c0a86c1625fac7ee7bd7dec5d2f7b7b7c1b007",
+      "source": "Namdareun AI original paper textures (vox-diorama)",
+      "license": "CC0 1.0 Universal",
+      "commercialUseAllowed": true,
+      "redistributable": true
+    },
+    {
+      "path": "templates-payload/public/shared/vox-assets/props/prop_single_bean.png",
+      "sha256": "da45ac62fb7788c85e8d472277621bda1a44b377a3f87cb250b1c045da8e784c",
+      "source": "Namdareun AI original paper textures (vox-diorama)",
+      "license": "CC0 1.0 Universal",
+      "commercialUseAllowed": true,
+      "redistributable": true
+    },
+    {
+      "path": "templates-payload/public/shared/vox-assets/props/prop_single_coin.png",
+      "sha256": "e8f764f7961194e43f54f46d6dd64d7087ed02044090c24b54a627a6aa314394",
+      "source": "Namdareun AI original paper textures (vox-diorama)",
+      "license": "CC0 1.0 Universal",
+      "commercialUseAllowed": true,
+      "redistributable": true
+    },
+    {
+      "path": "templates-payload/public/shared/vox-assets/props/prop_torn_memo.png",
+      "sha256": "e1daa8e9cf0e95456859dcdeef2c8c6595b9a055582204715fe09e8d3dd3b98f",
+      "source": "Namdareun AI original paper textures (vox-diorama)",
+      "license": "CC0 1.0 Universal",
+      "commercialUseAllowed": true,
+      "redistributable": true
+    },
+    {
+      "path": "templates-payload/public/shared/vox-assets/props/prop_torn_receipt.png",
+      "sha256": "f44c173a92380dcd67588804005a2beb40673f5ba78b66da1c69a42092b735d8",
+      "source": "Namdareun AI original paper textures (vox-diorama)",
+      "license": "CC0 1.0 Universal",
+      "commercialUseAllowed": true,
+      "redistributable": true
+    },
+    {
+      "path": "templates-payload/public/shared/vox-assets/props/prop_wall_shelf.png",
+      "sha256": "2a7b19eb9c51ce5223391f9390cc3624bad60f9daee699578e3d7383a61043ea",
+      "source": "Namdareun AI original paper textures (vox-diorama)",
+      "license": "CC0 1.0 Universal",
+      "commercialUseAllowed": true,
+      "redistributable": true
+    },
+    {
+      "path": "templates-payload/public/shared/vox-assets/props/prop_warm_lamp.png",
+      "sha256": "c969d74a1cc8b9d86bdeaa23354d2deddb07e038d1d80e82a81620cbb5c7d714",
       "source": "Namdareun AI original paper textures (vox-diorama)",
       "license": "CC0 1.0 Universal",
       "commercialUseAllowed": true,

@@ -19,11 +19,8 @@ from typing import Any, Dict, List, Set
 
 KILLER_3D_MODULES = {"killer_3d_globe", "killer_3d_evidence", "killer_3d_archive"}
 DEFAULT_REUSABLE_ASSETS: Set[str] = {
-    "demo-vox-collage/paper_cream.jpg",
-    "demo-vox-collage/paper_green.jpg",
-    "demo-vox-collage/paper_kraft.jpg",
-    "shared/vox-diorama/paper_cream.jpg",
-    "shared/vox-diorama/paper_green.jpg",
+    "shared/vox-assets/backgrounds/paper_cream.jpg",
+    "shared/vox-assets/backgrounds/paper_green.jpg",
 }
 
 
@@ -160,6 +157,54 @@ def check_unique_assets_ts(ts_path: Path, reusable: Set[str] = DEFAULT_REUSABLE_
     return errs
 
 
+def check_diorama_craft_ts(ts_path: Path) -> List[str]:
+    """Warn if a pure-code collage_diorama scene lacks 3D craft motion or Hero Scale sizing."""
+    text = ts_path.read_text(encoding="utf-8")
+    warns: List[str] = []
+    pos = 0
+    while True:
+        idx = text.find("collage_diorama", pos)
+        if idx == -1:
+            break
+        start = text.rfind("{", 0, idx)
+        if start == -1:
+            pos = idx + 1
+            continue
+        depth = 0
+        end = start
+        for i in range(start, len(text)):
+            ch = text[i]
+            if ch == "{":
+                depth += 1
+            elif ch == "}":
+                depth -= 1
+                if depth == 0:
+                    end = i
+                    break
+        block = text[start : end + 1]
+        if re.search(r'type\s*:\s*["\']collage_diorama["\']', block):
+            id_m = re.search(r'\bid\s*:\s*["\']([^"\']+)["\']', block)
+            sid = id_m.group(1) if id_m else f"offset-{start}"
+            has_video = bool(re.search(r'\bbgVideoSrc\s*:', block))
+            if not has_video:
+                has_motion = bool(
+                    re.search(r'\b(keyframes|scaleRig|physicsSpills|moveToX|moveToY|rotateTo)\s*:', block)
+                )
+                if not has_motion:
+                    warns.append(
+                        f"[static-diorama] `{sid}` has no keyframes/scaleRig/physicsSpills/travel motion — avoid flat static scenes."
+                    )
+                has_scale_rig = bool(re.search(r'\bscaleRig\s*:', block))
+                heights = [int(h) for h in re.findall(r'\bheight\s*:\s*(\d+)', block)]
+                if not has_scale_rig and heights and max(heights) < 520:
+                    warns.append(
+                        f"[small-hero-scale] `{sid}` max layer height is {max(heights)}px (< 520px). "
+                        "Main characters/props should fill 60-80% of screen height (620-820px)."
+                    )
+        pos = end + 1
+    return warns
+
+
 def check_diorama_videos_ts(ts_path: Path) -> List[str]:
     """Enforce mandatory Flow i2v bgVideoSrc on 100% of collage_diorama scenes."""
     text = ts_path.read_text(encoding="utf-8")
@@ -206,7 +251,7 @@ def main() -> None:
     parser.add_argument("--ledger", default="", help="Optional path to evidence_ledger.json")
     parser.add_argument("--ts-episode", default="", help="Optional Remotion TS episode file to check unique assets & diorama bgVideoSrc")
     parser.add_argument("--no-reuse", action="store_true", help="Fail if any non-reusable visual asset is used more than once")
-    parser.add_argument("--allow-static-diorama", action="store_true", help="Allow collage_diorama scenes without bgVideoSrc (debug only)")
+    parser.add_argument("--require-i2v", action="store_true", help="Require Flow i2v bgVideoSrc on every collage_diorama scene (legacy video-bg mode)")
     args = parser.parse_args()
 
     errors: List[str] = []
@@ -224,7 +269,8 @@ def main() -> None:
     if args.ts_episode:
         ts_path = Path(args.ts_episode)
         errors.extend(check_unique_assets_ts(ts_path))
-        if not args.allow_static_diorama:
+        warnings.extend(check_diorama_craft_ts(ts_path))
+        if args.require_i2v:
             errors.extend(check_diorama_videos_ts(ts_path))
 
     result = {
