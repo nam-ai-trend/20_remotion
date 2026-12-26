@@ -456,12 +456,6 @@ export async function initStudio(opts: {
   const skippedExisting: string[] = [];
 
   for (const tpl of opts.templates) {
-    if (tpl.id === "longform-docu") {
-      // #00 longform pipeline is delivered via rules-source skills + adapters
-      manifest.templates[tpl.id] = { id: tpl.id, version: tpl.version, installedAt: now, files: {} };
-      installed.push(tpl.id);
-      continue;
-    }
     const dstTpl = path.join(targetDir, "src", "templates", tpl.id);
     if (fs.existsSync(dstTpl)) {
       skippedExisting.push(tpl.id);

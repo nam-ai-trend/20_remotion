@@ -121,6 +121,14 @@ async function main() {
     assert.equal(addComic.ok, true);
     assert(fs.existsSync(path.join(tmpDir, "ref", "comic-history", "wool_felt_texture_ref.jpg")), "Expected comic-history wool_felt_texture_ref.jpg");
 
+    const addDocu = parseToolJson(
+      await client.callTool({ name: "add_template", arguments: { targetDir: tmpDir, id: "longform-docu" } }),
+    );
+    assert.equal(addDocu.ok, true);
+    assert(fs.existsSync(path.join(tmpDir, "src", "templates", "longform-docu", "index.tsx")), "Expected longform-docu index.tsx");
+    const manifestAfterDocu = JSON.parse(fs.readFileSync(path.join(tmpDir, ".studio-manifest.json"), "utf8"));
+    assert(Object.keys(manifestAfterDocu.templates["longform-docu"].files).length >= 10, "Expected longform-docu files tracked in manifest");
+
     const addDup = parseToolJson(
       await client.callTool({ name: "add_template", arguments: { targetDir: tmpDir, id: "ambient-loop" } }),
     );
