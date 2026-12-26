@@ -64,7 +64,9 @@ async function main() {
     const envRes = parseToolJson(await client.callTool({ name: "check_env", arguments: { testKoreanTts: false } }));
     assert(envRes.hardware.ram_gb > 0);
     assert(envRes.remotion_license_notice.url.includes("remotion.dev"));
-    console.log(`[PASS] 3. check_env via MCP verified (recommended_tts=${envRes.recommended_tts}, recommended_assets=${envRes.recommended_assets})`);
+    assert(Array.isArray(envRes.research_providers) && envRes.research_providers[0].provider === "notebooklm-mcp", "Expected notebooklm-mcp in research_providers");
+    assert(Array.isArray(envRes.alerts), "Expected alerts array in check_env");
+    console.log(`[PASS] 3. check_env via MCP verified (recommended_tts=${envRes.recommended_tts}, recommended_assets=${envRes.recommended_assets}, research=${envRes.recommended_research})`);
 
     // 4. init_studio -> check Remotion starter, 3-agent rules, ref_voice.mp3, manifest
     const initRes = parseToolJson(
@@ -74,6 +76,8 @@ async function main() {
       }),
     );
     assert.equal(initRes.ok, true);
+    assert(typeof initRes.notebooklm?.installed === "boolean", "Expected notebooklm status in init_studio");
+    assert(Array.isArray(initRes.alerts), "Expected alerts array in init_studio");
     assert(fs.existsSync(path.join(tmpDir, "package.json")));
     assert(fs.existsSync(path.join(tmpDir, "AGENTS.md")));
     assert(fs.existsSync(path.join(tmpDir, "CLAUDE.md")));

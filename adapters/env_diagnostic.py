@@ -97,6 +97,96 @@ def detect_hardware() -> Dict[str, Any]:
     }
 
 
+def find_notebooklm_binaries() -> Dict[str, Optional[str]]:
+    """Locate notebooklm-mcp and nlm binaries across PATH and common user bin directories."""
+    home = Path.home()
+    sys_name = platform.system().lower()
+    ext = ".exe" if sys_name == "windows" else ""
+
+    def _find(name: str) -> Optional[str]:
+        found = shutil.which(name)
+        if found:
+            return found
+        candidates = [
+            home / ".local" / "bin" / f"{name}{ext}",
+            home / ".cargo" / "bin" / f"{name}{ext}",
+        ]
+        if sys_name == "windows":
+            local_app = Path(os.environ.get("LOCALAPPDATA", str(home / "AppData" / "Local")))
+            candidates.append(local_app / "Programs" / "uv" / "bin" / f"{name}{ext}")
+        for c in candidates:
+            if c.exists():
+                return str(c)
+        return None
+
+    return {
+        "notebooklm_mcp": _find("notebooklm-mcp"),
+        "nlm": _find("nlm"),
+    }
+
+
+def check_notebooklm_status() -> Dict[str, Any]:
+    """Check whether notebooklm-mcp-cli is installed and whether Google login is active."""
+    bins = find_notebooklm_binaries()
+    mcp_bin = bins["notebooklm_mcp"]
+    nlm_bin = bins["nlm"]
+
+    if not mcp_bin and not nlm_bin:
+        return {
+            "provider": "notebooklm-mcp",
+            "available": False,
+            "installed": False,
+            "logged_in": False,
+            "code": "DEPENDENCY_MISSING",
+            "message": "notebooklm-mcp-cli가 설치되어 있지 않습니다.",
+            "alert": "⚠️ NotebookLM 리서치 연동(notebooklm-mcp-cli)이 아직 설치되지 않았습니다. `uv tool install notebooklm-mcp-cli` 설치 후 `nlm login`으로 본인 Google 계정에 로그인해 주세요.",
+            "next_steps": [
+                "터미널에서 `uv tool install notebooklm-mcp-cli` (또는 `pipx install notebooklm-mcp-cli`)를 실행하세요.",
+                "설치 후 `nlm login`을 실행해 웹 브라우저에서 본인 Google 계정으로 로그인하세요.",
+                "에이전트 MCP 설정에 `notebooklm-mcp` 서버를 등록하면 1단계 0원 심층 리서치가 자동 연동됩니다.",
+            ],
+            "details": bins,
+        }
+
+    logged_in = False
+    if nlm_bin:
+        try:
+            proc = subprocess.run([nlm_bin, "login", "--check"], capture_output=True, text=True, timeout=8)
+            logged_in = proc.returncode == 0
+        except Exception:
+            logged_in = False
+
+    if not logged_in:
+        return {
+            "provider": "notebooklm-mcp",
+            "available": False,
+            "installed": True,
+            "logged_in": False,
+            "code": "AUTH_REQUIRED",
+            "message": "notebooklm-mcp-cli는 설치되어 있지만 Google 로그인이 되어 있지 않거나 세션이 만료되었습니다.",
+            "alert": "⚠️ NotebookLM 로그인이 필요합니다. 터미널에서 `nlm login`을 실행해 웹 브라우저에서 본인 Google 계정으로 로그인해 주세요.",
+            "next_steps": [
+                "터미널에서 `nlm login`을 실행하면 열리는 웹 브라우저에서 본인 Google 계정으로 로그인하세요.",
+                "로그인 완료 후 `check_env`를 다시 실행하면 정상 연동 상태를 확인할 수 있습니다.",
+            ],
+            "details": bins,
+        }
+
+    return {
+        "provider": "notebooklm-mcp",
+        "available": True,
+        "installed": True,
+        "logged_in": True,
+        "code": "OK",
+        "message": "notebooklm-mcp-cli가 설치되어 있고 Google 로그인 세션도 정상입니다.",
+        "alert": None,
+        "next_steps": [
+            "에이전트 MCP 설정에 `notebooklm-mcp`가 등록되어 있으면 1단계 `docu-research`에서 바로 사용할 수 있습니다.",
+        ],
+        "details": bins,
+    }
+
+
 def detect_runtime_tools() -> Dict[str, Any]:
     return {
         "node": _run_cmd(["node", "--version"]),
@@ -124,6 +214,13 @@ def run_diagnostic(test_korean_tts: bool = False, qwen_model: str = "base-0.6b")
     byoa_audio_status = byoa_audio.check_status()
     flow_status = flow.check_status()
     byoa_asset_status = byoa_asset.check_status()
+    notebooklm_status = check_notebooklm_status()
+
+    alerts: List[str] = []
+    if notebooklm_status.get("alert"):
+        alerts.append(str(notebooklm_status["alert"]))
+    if not flow_status.available and flow_status.code.value == "AUTH_REQUIRED":
+        alerts.append("⚠️ Google Flow CLI 로그인이 필요합니다. 터미널에서 `flow auth login`으로 본인 계정에 로그인해 주세요.")
 
     recommended_tts = "byoa-audio"
     if qwen_status.available:
@@ -169,6 +266,8 @@ def run_diagnostic(test_korean_tts: bool = False, qwen_model: str = "base-0.6b")
         "runtime": runtime,
         "recommended_tts": recommended_tts,
         "recommended_assets": "flow-cli" if flow_status.available else "byoa-assets",
+        "recommended_research": "notebooklm-mcp" if notebooklm_status["available"] else "web-search-fallback",
+        "alerts": alerts,
         "korean_tts_test": korean_tts_test,
         "tts_providers": [
             qwen_status.to_dict(),
@@ -179,6 +278,9 @@ def run_diagnostic(test_korean_tts: bool = False, qwen_model: str = "base-0.6b")
         "asset_providers": [
             flow_status.to_dict(),
             byoa_asset_status.to_dict(),
+        ],
+        "research_providers": [
+            notebooklm_status,
         ],
         "remotion_license_notice": {
             "name": "Remotion",

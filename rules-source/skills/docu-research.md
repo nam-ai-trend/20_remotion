@@ -9,8 +9,10 @@ description: Stage 1 — Propose Channel Blueprint (KR 2 + Global 1), run zero-c
 1. **주제 수신 & `Channel Blueprint` 제안**:
    - 사용자가 주제(역사·추리·경제·다큐)와 소재를 주면 **한국 대표 채널 2개 + 글로벌 대표 채널 1개(총 3개)**를 제안하고 승인받는다.
    - 승인된 3개 채널의 오프닝 훅(0~45초), 호기심 갭 배치, 정보 전환 리듬, 결말 여운을 분석해 `episodes/<slug>/channel_blueprint.md`에 저장한다. (필요 시 `notebooklm-mcp` `source_add(source_type="url")`로 참고 유튜브 URL 분석.)
-2. **트랙 1 — 지식·팩트 수집 (`NotebookLM MCP` `fast` 모드, 0원)**:
-   - `research_start(mode="fast", source="web", query=...)` → `research_status` → `research_import` → `notebook_query`로 1차 팩트, 연대기, 핵심 인용구, 출처 URL을 추출한다.
+2. **트랙 1 — 지식·팩트 수집 (`NotebookLM MCP` `fast` 모드 우선, 0원)**:
+   - `nam-ai-remotion-mcp` 설치 시 `notebooklm-mcp-cli`가 자동 설치된다. 작업 전 `check_env` 결과에 NotebookLM 미설치 또는 미로그인 알림(`alerts`)이 있다면 사용자에게 **`nlm login`으로 본인 Google 계정 웹 로그인**을 먼저 안내한다.
+   - `notebooklm-mcp`가 연결·로그인돼 있으면 `research_start(mode="fast", source="web", query=...)` → `research_status` → `research_import` → `notebook_query`로 1차 팩트, 연대기, 핵심 인용구, 출처 URL을 추출한다.
+   - 아직 `notebooklm-mcp`가 미연결/미로그인 상태라도 작업을 멈추지 말고, 사용자에게 안내 후 **에이전트 기본 웹 검색 + 사용자 제공 브리프**로 자동 폴백해 `evidence_ledger.json`을 완성한다.
 3. **트랙 2 — 화면용 퍼블릭 도메인 미디어 수집 (`pipeline/pd_media_fetch.py`, 0원)**:
    ```bash
    python3 pipeline/pd_media_fetch.py \

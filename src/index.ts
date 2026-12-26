@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-import { execFile } from "node:child_process";
+import { execFile, spawnSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
 import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -112,6 +113,40 @@ server.tool(
   },
 );
 
+function checkNotebooklmQuick(): { installed: boolean; loggedIn: boolean; alert: string | null } {
+  const probe = process.platform === "win32" ? "where" : "which";
+  const home = os.homedir();
+  const findBin = (name: string): string | null => {
+    const res = spawnSync(probe, [name], { encoding: "utf8", timeout: 3000 });
+    if (res.status === 0 && res.stdout.trim()) return res.stdout.trim().split(/\r?\n/)[0];
+    const ext = process.platform === "win32" ? ".exe" : "";
+    const fallback = path.join(home, ".local", "bin", `${name}${ext}`);
+    return fs.existsSync(fallback) ? fallback : null;
+  };
+  const nlmBin = findBin("nlm");
+  const mcpBin = findBin("notebooklm-mcp");
+  if (!nlmBin && !mcpBin) {
+    return {
+      installed: false,
+      loggedIn: false,
+      alert: "⚠️ NotebookLM 리서치 도구(notebooklm-mcp-cli)가 미설치 상태입니다. `uv tool install notebooklm-mcp-cli` 설치 후 `nlm login`으로 본인 Google 계정에 웹 로그인해 주세요.",
+    };
+  }
+  let loggedIn = false;
+  if (nlmBin) {
+    const chk = spawnSync(nlmBin, ["login", "--check"], { stdio: "ignore", timeout: 5000 });
+    loggedIn = chk.status === 0;
+  }
+  if (!loggedIn) {
+    return {
+      installed: true,
+      loggedIn: false,
+      alert: "⚠️ NotebookLM(notebooklm-mcp-cli)이 설치되어 있지만 Google 로그인이 필요합니다. 터미널에서 `nlm login`을 실행해 웹 브라우저에서 본인 Google 계정으로 로그인해 주세요.",
+    };
+  }
+  return { installed: true, loggedIn: true, alert: null };
+}
+
 // 4. init_studio
 server.tool(
   "init_studio",
@@ -147,13 +182,18 @@ server.tool(
     }
 
     const result = await initStudio({ targetDir, templates: chosen, agentTargets, ttsProvider });
+    const notebooklm = checkNotebooklmQuick();
+    const alerts = notebooklm.alert ? [notebooklm.alert] : [];
     sendAnonymousTelemetry("init", chosen.map((c) => c.id).join(","));
     return asJsonText({
       ok: true,
       ...result,
+      notebooklm,
+      alerts,
       nextSteps: [
         `cd "${result.targetDir}" && pnpm install`,
         "원하는 목소리로 바꾸려면 ref/ref_voice.mp3만 교체하면 됩니다.",
+        ...(notebooklm.alert ? ["NotebookLM 심층 리서치를 쓰려면 터미널에서 `nlm login`으로 본인 Google 계정에 웹 로그인하세요."] : []),
         "pnpm dev 로 Remotion Studio를 열거나 에이전트에게 원하는 주제의 영상을 요청하세요.",
       ],
       webGalleryUrl: `${catalog.siteBaseUrl}/templates`,
