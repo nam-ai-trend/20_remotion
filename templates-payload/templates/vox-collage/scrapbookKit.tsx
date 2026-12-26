@@ -83,12 +83,12 @@ export const PinnedTornNote: React.FC<{
     <div
       style={{
         position: "absolute",
-        top: 46,
-        ...(corner === "top-right" ? { right: 54 } : { left: 54 }),
+        top: 44,
+        ...(corner === "top-right" ? { right: 48 } : { left: 48 }),
         zIndex: 35,
         transform: `rotate(${rotate + flutterR}deg) scale(${scale})`,
         transformOrigin: "top center",
-        filter: "drop-shadow(8px 14px 18px rgba(0,0,0,0.42))",
+        filter: "drop-shadow(10px 16px 22px rgba(0,0,0,0.46))",
         pointerEvents: "none",
       }}
     >
@@ -96,9 +96,9 @@ export const PinnedTornNote: React.FC<{
         style={{
           backgroundColor: "#F3EDE1",
           clipPath: clip,
-          padding: "26px 32px 24px 32px",
-          minWidth: 260,
-          maxWidth: 420,
+          padding: "42px 48px 36px 48px",
+          minWidth: 380,
+          maxWidth: 680,
           textAlign: "center",
         }}
       >
@@ -106,11 +106,11 @@ export const PinnedTornNote: React.FC<{
           <div
             style={{
               fontFamily: T.fonts.mono,
-              fontSize: 13,
-              fontWeight: 700,
+              fontSize: 24,
+              fontWeight: 800,
               letterSpacing: "0.14em",
               color: T.red,
-              marginBottom: 6,
+              marginBottom: 10,
             }}
           >
             {kicker}
@@ -119,7 +119,7 @@ export const PinnedTornNote: React.FC<{
         <div
           style={{
             fontFamily: T.fonts.display,
-            fontSize: 30,
+            fontSize: 56,
             fontWeight: 900,
             lineHeight: 1.15,
             letterSpacing: "-0.03em",
@@ -130,7 +130,7 @@ export const PinnedTornNote: React.FC<{
           {title}
         </div>
       </div>
-      <Pushpin size={48} style={{ top: -16, left: "50%", transform: "translateX(-50%)" }} />
+      <Pushpin size={72} style={{ top: -24, left: "50%", transform: "translateX(-50%)" }} />
     </div>
   );
 };
