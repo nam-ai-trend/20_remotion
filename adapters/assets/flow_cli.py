@@ -53,9 +53,9 @@ class FlowCLIProvider(AssetProvider):
         if not binary:
             sys_name = platform.system().lower()
             install_hint = (
-                "pipx install google-flow-cli 또는 공식 Flow CLI 설치 스크립트를 실행하세요."
+                "uv tool install gflow-cli (또는 pipx install gflow-cli)를 실행해 설치하세요."
                 if sys_name != "windows"
-                else "PowerShell에서 Flow CLI 설치 스크립트 또는 pipx로 설치하세요."
+                else "PowerShell에서 `uv tool install gflow-cli` 또는 `pipx install gflow-cli`로 설치하세요."
             )
             return ProviderStatus(
                 provider=self.name,

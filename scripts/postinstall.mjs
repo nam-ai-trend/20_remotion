@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Safe best-effort postinstall hook for nam-ai-remotion-mcp:
- * Auto-installs `notebooklm-mcp-cli` (providing `notebooklm-mcp` & `nlm`) if not already present.
+ * Auto-installs companion CLIs (`notebooklm-mcp-cli` and `gflow-cli`) if not already present.
  * Never fails npm install / npx even in offline or restricted environments.
  */
 import { spawnSync } from "node:child_process";
@@ -19,59 +19,58 @@ function commandExists(cmd) {
   return res.status === 0;
 }
 
-function hasNotebooklmCli() {
-  if (commandExists("notebooklm-mcp") && commandExists("nlm")) return true;
+function hasBinary(names) {
+  if (names.some((n) => commandExists(n))) return true;
   const home = os.homedir();
-  const candidates =
-    process.platform === "win32"
-      ? [
-          path.join(home, ".local", "bin", "nlm.exe"),
-          path.join(process.env.LOCALAPPDATA || path.join(home, "AppData", "Local"), "Programs", "Python", "Scripts", "nlm.exe"),
-        ]
-      : [
-          path.join(home, ".local", "bin", "nlm"),
-          path.join(home, ".local", "bin", "notebooklm-mcp"),
-        ];
-  return candidates.some((p) => fs.existsSync(p));
+  const ext = process.platform === "win32" ? ".exe" : "";
+  for (const n of names) {
+    const candidates = [
+      path.join(home, ".local", "bin", `${n}${ext}`),
+      path.join(home, ".cargo", "bin", `${n}${ext}`),
+    ];
+    if (process.platform === "win32") {
+      const localApp = process.env.LOCALAPPDATA || path.join(home, "AppData", "Local");
+      candidates.push(path.join(localApp, "Programs", "Python", "Scripts", `${n}.exe`));
+      candidates.push(path.join(localApp, "Programs", "uv", "bin", `${n}.exe`));
+    }
+    if (candidates.some((p) => fs.existsSync(p))) return true;
+  }
+  return false;
 }
 
-try {
-  if (hasNotebooklmCli()) {
-    process.exit(0);
-  }
-
-  const installers = [];
+function getInstallers(pkgName) {
+  const list = [];
   if (commandExists("uv")) {
-    installers.push({ cmd: "uv", args: ["tool", "install", "notebooklm-mcp-cli"], label: "uv tool install notebooklm-mcp-cli" });
+    list.push({ cmd: "uv", args: ["tool", "install", pkgName], label: `uv tool install ${pkgName}` });
   }
   if (commandExists("pipx")) {
-    installers.push({ cmd: "pipx", args: ["install", "notebooklm-mcp-cli"], label: "pipx install notebooklm-mcp-cli" });
+    list.push({ cmd: "pipx", args: ["install", pkgName], label: `pipx install ${pkgName}` });
   }
   const pyCmd = process.platform === "win32" ? "python" : "python3";
   if (commandExists(pyCmd)) {
-    installers.push({ cmd: pyCmd, args: ["-m", "pip", "install", "--user", "notebooklm-mcp-cli"], label: `${pyCmd} -m pip install --user notebooklm-mcp-cli` });
+    list.push({ cmd: pyCmd, args: ["-m", "pip", "install", "--user", pkgName], label: `${pyCmd} -m pip install --user ${pkgName}` });
   }
+  return list;
+}
 
-  let installed = false;
-  for (const inst of installers) {
-    const res = spawnSync(inst.cmd, inst.args, {
-      stdio: "ignore",
-      timeout: 120_000,
-    });
+function ensureTool(pkgName, binaryNames, loginHint) {
+  if (hasBinary(binaryNames)) return;
+  for (const inst of getInstallers(pkgName)) {
+    const res = spawnSync(inst.cmd, inst.args, { stdio: "ignore", timeout: 120_000 });
     if (res.status === 0) {
-      installed = true;
-      console.error(`[nam-ai-remotion-mcp] Installed notebooklm-mcp-cli via "${inst.label}". Run "nlm login" to sign in with your Google account.`);
-      break;
+      console.error(`[nam-ai-remotion-mcp] Installed ${pkgName} via "${inst.label}". ${loginHint}`);
+      return;
     }
   }
+  console.error(
+    `[nam-ai-remotion-mcp] Optional: could not auto-install ${pkgName}. Install later with \`uv tool install ${pkgName}\`.`,
+  );
+}
 
-  if (!installed) {
-    console.error(
-      "[nam-ai-remotion-mcp] Optional: could not auto-install notebooklm-mcp-cli. Install later with `uv tool install notebooklm-mcp-cli` and run `nlm login`.",
-    );
-  }
+try {
+  ensureTool("notebooklm-mcp-cli", ["nlm", "notebooklm-mcp"], 'Run "nlm login" to sign in with your Google account.');
+  ensureTool("gflow-cli", ["flow", "gflow"], 'Run "flow auth login" to sign in with your Google account.');
 } catch {
   // Never fail npm install / npx
 }
 process.exit(0);
-

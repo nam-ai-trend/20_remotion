@@ -66,7 +66,8 @@ async function main() {
     assert(envRes.remotion_license_notice.url.includes("remotion.dev"));
     assert(Array.isArray(envRes.research_providers) && envRes.research_providers[0].provider === "notebooklm-mcp", "Expected notebooklm-mcp in research_providers");
     assert(Array.isArray(envRes.alerts), "Expected alerts array in check_env");
-    console.log(`[PASS] 3. check_env via MCP verified (recommended_tts=${envRes.recommended_tts}, recommended_assets=${envRes.recommended_assets}, research=${envRes.recommended_research})`);
+    assert(typeof envRes.detected_agent?.agentFamily === "string", "Expected detected_agent in check_env");
+    console.log(`[PASS] 3. check_env via MCP verified (agent=${envRes.detected_agent.agentFamily}, tts=${envRes.recommended_tts}, assets=${envRes.recommended_assets}, research=${envRes.recommended_research})`);
 
     // 4. init_studio -> check Remotion starter, 3-agent rules, ref_voice.mp3, manifest
     const initRes = parseToolJson(
@@ -77,6 +78,7 @@ async function main() {
     );
     assert.equal(initRes.ok, true);
     assert(typeof initRes.notebooklm?.installed === "boolean", "Expected notebooklm status in init_studio");
+    assert(typeof initRes.flowCli?.installed === "boolean", "Expected flowCli status in init_studio");
     assert(Array.isArray(initRes.alerts), "Expected alerts array in init_studio");
     assert(fs.existsSync(path.join(tmpDir, "package.json")));
     assert(fs.existsSync(path.join(tmpDir, "AGENTS.md")));
@@ -155,6 +157,10 @@ async function main() {
       await client.callTool({ name: "setup_assets", arguments: { provider: "flow-cli" } }),
     );
     assert(assetRes.policy.includes("재사용"));
+    const nativeAssetRes = parseToolJson(
+      await client.callTool({ name: "setup_assets", arguments: { provider: "agent-native" } }),
+    );
+    assert(nativeAssetRes.policy.includes("호스트 에이전트"));
 
     const licRes = await client.readResource({ uri: "studio://licenses" });
     assert(licRes.contents[0].text.includes("MIT License"));

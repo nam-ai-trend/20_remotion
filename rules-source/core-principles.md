@@ -7,7 +7,13 @@
 2. **Voice-First QA 게이트**: `ref/ref_voice.mp3` 기반 TTS 생성 직후 발음·길이 QA 통과 및 STT 발화시간·16:9 의미 분할 자막 확정 전에는 스토리보드 진입 금지. *(원하는 목소리로 바꾸려면 `ref/ref_voice.mp3`만 교체하면 됩니다.)*
 3. **2트랙 비주얼 분리**: `Documentary Track`과 `Collage Track`을 한 샷에 혼용 금지.
 4. **전 구간 5~8초 컷 밀도 & Dead Frame 5초 상한**: `Shot`은 전 구간 5~8초 표준(상한 10초), `Visual Beat`는 2~4초(5초 이상 무변화 금지), 3D 샷은 전체의 10~15% 이내.
-5. **로컬 0원 원칙 & Provider 모듈화**: 모든 TTS(Pinokio Qwen3-TTS 단일 모델 로딩 / MeloTTS 폴백 / Edge-TTS 선택)와 이미지 생성(Flow CLI / BYOA)은 사용자 본인 PC와 계정에서 실행한다.
+5. **로컬 0원 원칙 & 멀티 에이전트 자동 에셋 라우팅**:
+   - **TTS**: Pinokio Qwen3-TTS(단일 모델 로딩) / MeloTTS(저사양 폴백) / Edge-TTS(선택) / BYOA.
+   - **이미지·영상 에셋 라우팅 (용도·호스트 에이전트별 자동 선택)**:
+     1. **1순위 — Google Flow CLI (`gflow-cli`)**: `--ref` 마스터 스타일 락 디오라마 및 `i2v` 12fps 스톱모션 영상 클립 생성에 최적.
+     2. **2순위 — 호스트 에이전트 내장 이미지 생성기 (`agent-native`)**: 현재 실행 중인 에이전트(Antigravity, Gemini Agent, GPT Work, Pickle, Muse 등)가 자체 이미지 생성 도구를 지원하면, Flow CLI 미로그인 환경이나 빠른 삽화·배경 컷 생성 시 내장 도구로 생성해 `public/<episode>/`에 저장하고 Remotion에 바로 연결한다.
+     3. **3순위 — BYOA (`byoa-assets`)**: 사용자가 보유한 로컬 이미지/영상 직접 배치.
+   - **리서치**: `notebooklm-mcp-cli` 자동 설치 및 `check_env`/`init_studio` 로그인 알림 연동 (미로그인 시 웹 검색·브리프 자동 폴백).
 
 ## 7종 템플릿 카트리지 (`#01`~`#07`) + 롱폼 파이프라인 (`#00`)
 - `#01` `cartoon-explainer`: 19세기 Comic History 모직포·판지 관절 인형
