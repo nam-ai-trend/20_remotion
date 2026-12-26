@@ -42,7 +42,7 @@ export const CrumpledPaperBg: React.FC<{ tone: CollageBgTone; seed?: string }> =
 
   const isCharcoal = tone === "charcoal";
   const src =
-    tone === "green" ? "demo-vox-collage/paper_green.jpg" : "demo-vox-collage/paper_cream.jpg";
+    tone === "green" ? "shared/vox-diorama/paper_green.jpg" : "shared/vox-diorama/paper_cream.jpg";
 
   return (
     <AbsoluteFill

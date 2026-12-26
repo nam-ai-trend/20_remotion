@@ -12,8 +12,10 @@ const Media: React.FC<{ video?: string; image?: string; style?: React.CSSPropert
     <Loop durationInFrames={450}>
       <OffthreadVideo src={staticFile(video)} muted style={{ width: "100%", height: "100%", objectFit: "cover", ...style }} />
     </Loop>
+  ) : image ? (
+    <Img src={staticFile(image)} style={{ width: "100%", height: "100%", objectFit: "cover", ...style }} />
   ) : (
-    <Img src={staticFile(image || "ep-1929/archive/nyse_crowd_1929.jpg")} style={{ width: "100%", height: "100%", objectFit: "cover", ...style }} />
+    <div style={{ width: "100%", height: "100%", background: "radial-gradient(ellipse at 40% 35%, #232A38 0%, #10141C 68%, #07090E 100%)", ...style }} />
   );
 
 /* 18. SILENT FILM — 1920s ornate intertitle card inside 4:3 flickering gate */
@@ -40,7 +42,7 @@ export const StageDoubleExposure: React.FC<StageProps> = ({ shot, t, localFrame 
       <AbsoluteFill style={{ background: "#0E1015", overflow: "hidden" }}>
         <Media image={shot.bgImage} style={{ filter: "grayscale(1) contrast(1.4) brightness(0.45)", transform: `scale(1.06) translateX(${drift}px)` }} />
         <AbsoluteFill style={{ mixBlendMode: "screen", opacity: 0.55 }}>
-          <Media video={shot.bgVideo} image="ep-1929/archive/nyse_crowd_1929.jpg" style={{ filter: "grayscale(1) sepia(0.4) contrast(1.3)", transform: `scale(1.12) translateX(${-drift}px)` }} />
+          <Media video={shot.bgVideo} image={shot.bgImage} style={{ filter: "grayscale(1) sepia(0.4) contrast(1.3)", transform: `scale(1.12) translateX(${-drift}px)` }} />
         </AbsoluteFill>
         <div style={{ position: "absolute", left: 110, bottom: 230, maxWidth: 1100 }}>
           <div style={{ fontFamily: TYPOGRAPHY.mono, fontSize: 19, color: P.accent, letterSpacing: 3 }}>DOUBLE EXPOSURE // {shot.kicker}</div>
@@ -456,7 +458,7 @@ export const StageBeforeAfterWipe: React.FC<StageProps> = ({ shot, t, dur, local
         </AbsoluteFill>
         {/* Left/Before layer clipped by curtain */}
         <AbsoluteFill style={{ clipPath: `inset(0 ${100 - split}% 0 0)` }}>
-          <Media image="ep-1929/archive/nyse_crowd_1929.jpg" style={{ filter: "grayscale(0.6) sepia(0.3) brightness(0.55)" }} />
+          <Media image={shot.bgImage} style={{ filter: "grayscale(0.6) sepia(0.3) brightness(0.55)" }} />
         </AbsoluteFill>
         {/* Gold Vertical Divider Line */}
         <div style={{ position: "absolute", top: 0, bottom: 0, left: `${split}%`, width: 5, background: P.accent, boxShadow: "0 0 24px #FFC21A" }} />
@@ -473,9 +475,9 @@ export const StageBeforeAfterWipe: React.FC<StageProps> = ({ shot, t, dur, local
 export const StageVerticalTimeline: React.FC<StageProps> = ({ shot, t, localFrame }) => {
   const grow = easeOutCubic(clamp01(t / 1.4));
   const items = [
-    { side: "left", yr: "1929.10", txt: "증시 급락과 초기 충격", img: "ep-1929/archive/nyse_crowd_1929.jpg" },
-    { side: "right", yr: "1930–31", txt: "지역 은행 연쇄 영업정지", img: shot.bgImage || "ep-1929/archive/bank_us_run_1931.jpg" },
-    { side: "left", yr: "1933–34", txt: shot.headline.replace("\n", " ").slice(0, 26), img: "namai-1929/proclamation.png" },
+    { side: "left", yr: "STAGE 01", txt: shot.kicker || "초기 국면과 배경", img: shot.bgImage },
+    { side: "right", yr: "STAGE 02", txt: shot.subline?.slice(0, 26) || "핵심 전환점", img: shot.bgImage },
+    { side: "left", yr: "STAGE 03", txt: shot.headline.replace("\n", " ").slice(0, 26), img: shot.bgImage },
   ];
   return (
     <WhipCamera localFrame={localFrame} dir="down">

@@ -2,7 +2,7 @@
   "id": "vox-collage",
   "name": "Vox Paper-Cutout Collage & Diorama",
   "description": "Handcrafted stop-motion paper-cutout & corrugated cardboard diorama storytelling (plus editorial mixed-media collage charts/splits). Uses Generate-First Google Flow CLI with Master Style Bible ref lock, Flow i2v 12fps stop-motion video backgrounds (bgVideoSrc), shared reusable scrapbook UI kit, layered paper-paste transitions, and local OFL Vox-style typography (Playfair Display + Space Grotesk + Noto/IBM Plex KR).",
-  "version": "2.1.1",
+  "version": "2.1.2",
   "defaultScene": "collage_diorama",
   "assetStrategy": "generate-first-with-shared-reuse",
   "styleRef": "ref/vox-diorama/master_style_bible.png",

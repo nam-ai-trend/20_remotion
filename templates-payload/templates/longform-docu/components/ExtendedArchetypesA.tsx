@@ -20,8 +20,10 @@ const Media: React.FC<{ video?: string; image?: string; style?: React.CSSPropert
     <Loop durationInFrames={450}>
       <OffthreadVideo src={staticFile(video)} muted style={{ width: "100%", height: "100%", objectFit: "cover", ...style }} />
     </Loop>
+  ) : image ? (
+    <Img src={staticFile(image)} style={{ width: "100%", height: "100%", objectFit: "cover", ...style }} />
   ) : (
-    <Img src={staticFile(image || "ep-1929/archive/nyse_crowd_1929.jpg")} style={{ width: "100%", height: "100%", objectFit: "cover", ...style }} />
+    <div style={{ width: "100%", height: "100%", background: "radial-gradient(ellipse at 40% 35%, #232A38 0%, #10141C 68%, #07090E 100%)", ...style }} />
   );
 
 /* 1. VISUAL INVESTIGATION — Shared timeline playhead + multi-evidence sync desk */
@@ -263,9 +265,9 @@ export const StageSwissMotion: React.FC<StageProps> = ({ shot, t, localFrame }) 
 export const StageBauhausShapes: React.FC<StageProps> = ({ shot, t, localFrame }) => {
   const p = easeOutCubic(clamp01(t / 1.1));
   const cards = [
-    { phase: "PHASE 01", title: "초기 충격", metric: "1929.10", img: shot.bgImage || "ep-1929/archive/nyse_crowd_1929.jpg", bg: "#141414", fg: "#F5F0E4", accent: "#FFC21A" },
-    { phase: "PHASE 02", title: "시스템 전이", metric: "1930–31", img: "ep-1929/archive/bank_us_run_1931.jpg", bg: "#B82318", fg: "#FFFFFF", accent: "#FFC21A" },
-    { phase: "PHASE 03", title: "구조적 결과", metric: "1933.03", img: "namai-1929/proclamation.png", bg: "#16355E", fg: "#FFFFFF", accent: "#FFC21A" },
+    { phase: "PHASE 01", title: "초기 충격", metric: "STEP 01", img: shot.bgImage, bg: "#141414", fg: "#F5F0E4", accent: "#FFC21A" },
+    { phase: "PHASE 02", title: "시스템 전이", metric: "STEP 02", img: shot.bgImage, bg: "#B82318", fg: "#FFFFFF", accent: "#FFC21A" },
+    { phase: "PHASE 03", title: "구조적 결과", metric: "STEP 03", img: shot.bgImage, bg: "#16355E", fg: "#FFFFFF", accent: "#FFC21A" },
   ];
   return (
     <WhipCamera localFrame={localFrame} dir="up">
@@ -343,9 +345,9 @@ export const StageScaleZoom: React.FC<StageProps> = ({ shot, t, localFrame }) =>
 export const StageBlueprint: React.FC<StageProps> = ({ shot, t, localFrame }) => {
   const d = easeOutCubic(clamp01(t / 1.3));
   const nodes = [
-    { tag: "01 // INPUT", title: "시장 충격", sub: "주가 급락 · 담보 축소", img: shot.bgImage || "ep-1929/archive/nyse_crowd_1929.jpg", color: "#9CD0FF" },
-    { tag: "02 // MECHANISM", title: "신용·준비금 압박", sub: "유동성 경색 · 자산 평가손", img: "ep-1929/docs/fed_1937_p2.png", color: "#FFC21A" },
-    { tag: "03 // IMPACT", title: "연쇄 영업정지", sub: "예금자 불안 · 뱅크런 확산", img: "ep-1929/archive/bank_us_run_1931.jpg", color: "#FF6E63" },
+    { tag: "01 // INPUT", title: "초기 요인", sub: "핵심 변수 · 구조적 변화", img: shot.bgImage, color: "#9CD0FF" },
+    { tag: "02 // MECHANISM", title: "작동 메커니즘", sub: "인과 연결 · 압력 누적", img: shot.bgImage, color: "#FFC21A" },
+    { tag: "03 // IMPACT", title: "최종 파급", sub: "구조적 결과 · 전환점", img: shot.bgImage, color: "#FF6E63" },
   ];
   return (
     <WhipCamera localFrame={localFrame} dir="left">
@@ -444,9 +446,9 @@ export const StagePenPlotter: React.FC<StageProps> = ({ shot, t, localFrame }) =
 export const StageAssemblyLine: React.FC<StageProps> = ({ shot, t, localFrame }) => {
   const flow = (t * 80) % 40;
   const floors = [
-    { fl: "3F · MARKET & EXPECTATION", desc: "주식·신용·시장 기대의 변동", bg: "#1B1E28", border: "#FFC21A", img: shot.bgImage || "ep-1929/archive/nyse_crowd_1929.jpg" },
-    { fl: "2F · BANKING OPERATIONS", desc: "예금 수신 · 장기 대출 · 지급준비 관리", bg: "#161B26", border: "#60A5FA", img: "ep-1929/docs/fed_1937_p1.png" },
-    { fl: "1F · VAULT & DEPOSITORS", desc: "현금 인출 요구 · 창구 신뢰 압박", bg: "#221417", border: "#FF4A3D", img: "ep-1929/archive/bank_us_run_1931.jpg" },
+    { fl: "3F · SURFACE LAYER", desc: "겉으로 드러난 현상과 지표", bg: "#1B1E28", border: "#FFC21A", img: shot.bgImage },
+    { fl: "2F · CORE SYSTEM", desc: "내부 구조와 작동 원리", bg: "#161B26", border: "#60A5FA", img: shot.bgImage },
+    { fl: "1F · FOUNDATION", desc: "근본 원인과 파급 결과", bg: "#221417", border: "#FF4A3D", img: shot.bgImage },
   ];
   return (
     <WhipCamera localFrame={localFrame} dir="up">
@@ -500,9 +502,9 @@ export const StageTeardown: React.FC<StageProps> = ({ shot, t, localFrame }) => 
 /* 17. INSTRUCTION MANUAL — Rich 3-Step Illustrated Field Manual (each box paired with real archival photo!) */
 export const StageInstructionManual: React.FC<StageProps> = ({ shot, t, localFrame }) => {
   const steps = [
-    { n: "01", title: "초기 신호", sub: "시장·지표의 첫 균열", img: shot.bgImage || "ep-1929/archive/nyse_crowd_1929.jpg" },
-    { n: "02", title: "연쇄 확산", sub: "금융기관·예금자 심리 압박", img: "ep-1929/archive/bank_us_run_1931.jpg" },
-    { n: "03", title: "구조적 결과", sub: shot.subline?.slice(0, 32) || "제도적 전환과 교훈", img: "namai-1929/proclamation.png" },
+    { n: "01", title: "초기 신호", sub: "시장·지표의 첫 균열", img: shot.bgImage },
+    { n: "02", title: "연쇄 확산", sub: "구조적 압력과 확산", img: shot.bgImage },
+    { n: "03", title: "구조적 결과", sub: shot.subline?.slice(0, 32) || "제도적 전환과 교훈", img: shot.bgImage },
   ];
   return (
     <WhipCamera localFrame={localFrame} dir="left">

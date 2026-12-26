@@ -66,9 +66,21 @@ const ArchivalMedia: React.FC<{
       </Loop>
     );
   }
+  if (!image) {
+    return (
+      <div
+        style={{
+          width: "100%",
+          height: "100%",
+          background: "radial-gradient(ellipse at 40% 35%, #232A38 0%, #10141C 68%, #07090E 100%)",
+          ...style,
+        }}
+      />
+    );
+  }
   return (
     <Img
-      src={staticFile(image || "ep-1929/archive/nyse_crowd_1929.jpg")}
+      src={staticFile(image)}
       style={{ width: "100%", height: "100%", objectFit: "cover", ...style }}
     />
   );
@@ -251,12 +263,9 @@ export const StageKinoMontage: React.FC<{
           }}
         >
           <div style={{ width: "100%", height: "100%", overflow: "hidden", position: "relative" }}>
-            <Img
-              src={staticFile(shot.bgImage || "ep-1929/archive/nyse_crowd_1929.jpg")}
+            <ArchivalMedia
+              image={shot.bgImage}
               style={{
-                width: "100%",
-                height: "100%",
-                objectFit: "cover",
                 transform: `scale(${1.02 + t * 0.02})`,
                 filter: "grayscale(1) contrast(1.25) sepia(0.14)",
               }}
@@ -276,8 +285,8 @@ export const StageKinoMontage: React.FC<{
                 color: "#E8DFC8",
               }}
             >
-              <span>NYSE CROWD · NEW YORK</span>
-              <span style={{ color: P.accent }}>ARCHIVE PD · 1929</span>
+              <span>{shot.bgLabel || shot.kicker || "ARCHIVE"}</span>
+              <span style={{ color: P.accent }}>{shot.sourceNote || "DOCUMENTARY RECORD"}</span>
             </div>
           </div>
         </div>
@@ -432,7 +441,7 @@ export const StageNewsreel: React.FC<{
               {shot.newsBanner?.strip || "DOW DROPS −13% · NEXT DAY −12%"}
             </div>
             <div style={{ marginTop: 16, height: 200, overflow: "hidden", border: "2px solid #151311" }}>
-              <Img src={staticFile(shot.newsBanner?.img || shot.bgImage || "ep-1929/archive/nyse_crowd_1929.jpg")} style={{ width: "100%", height: "100%", objectFit: "cover", filter: "grayscale(1) contrast(1.45)" }} />
+              <ArchivalMedia image={shot.newsBanner?.img || shot.bgImage} style={{ filter: "grayscale(1) contrast(1.45)" }} />
             </div>
           </div>
         </div>
@@ -477,22 +486,22 @@ export const StageArchiveLightTable: React.FC<{
         <AbsoluteFill style={{ transform: `scale(${camScale})` }}>
           {/* Supporting Archival Docs */}
           <div style={{ position: "absolute", left: 88, top: 120, width: 390, height: 500, background: "#F5EFE1", padding: 12, border: "1px solid rgba(20,25,35,0.28)", boxShadow: "0 18px 36px rgba(15,24,36,0.28)", transform: "rotate(-6deg)" }}>
-            <Img src={staticFile("ep-1929/docs/fed_1937_p1.png")} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+            <ArchivalMedia image={shot.bgImage || dq?.docImage} style={{ filter: "sepia(0.25) contrast(1.1)" }} />
           </div>
           <div style={{ position: "absolute", left: 155, top: 515, width: 410, height: 290, background: "#12151C", padding: "18px 18px 36px 18px", boxShadow: "0 20px 38px rgba(15,24,36,0.34)", transform: "rotate(4deg)" }}>
-            <Img src={staticFile("ep-1929/archive/bank_us_run_1931.jpg")} style={{ width: "100%", height: "100%", objectFit: "cover", filter: "contrast(1.2)" }} />
-            <div style={{ marginTop: 6, fontFamily: TYPOGRAPHY.mono, fontSize: 13, color: "#CFD6DF" }}>SLIDE #31-B // BANK OF U.S. RUN (1931)</div>
+            <ArchivalMedia image={shot.bgImage || dq?.docImage} style={{ filter: "contrast(1.2)" }} />
+            <div style={{ marginTop: 6, fontFamily: TYPOGRAPHY.mono, fontSize: 13, color: "#CFD6DF" }}>{shot.bgLabel || shot.kicker || "ARCHIVE SLIDE"}</div>
           </div>
 
           {/* Center Hero Document */}
           <div style={{ position: "absolute", left: 530, top: 125, width: 560, height: 700, background: "#FBF7EC", padding: 18, border: "1px solid rgba(20,25,35,0.35)", boxShadow: "0 28px 60px rgba(12,20,32,0.36)", transform: "rotate(-1.5deg)", zIndex: 8 }}>
-            <Img src={staticFile(dq?.docImage || "namai-1929/proclamation.png")} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+            <ArchivalMedia image={dq?.docImage || shot.bgImage} />
             <div style={{ position: "absolute", left: 18, top: 18, background: "#12151C", color: P.accent, padding: "5px 12px", fontFamily: TYPOGRAPHY.mono, fontSize: 15, fontWeight: 800 }}>
-              {dq?.docBadge || "US STATUTES AT LARGE · P.1689"}
+              {dq?.docBadge || shot.kicker || "PRIMARY RECORD"}
             </div>
           </div>
 
-          {/* Snappy Loupe Landing right on "그날이 아니었습니다" */}
+          {/* Snappy Loupe Landing */}
           {t >= 1.6 && (
             <div
               style={{
@@ -510,8 +519,8 @@ export const StageArchiveLightTable: React.FC<{
                 zIndex: 18,
               }}
             >
-              <Img
-                src={staticFile(dq?.docImage || "namai-1929/proclamation.png")}
+              <ArchivalMedia
+                image={dq?.docImage || shot.bgImage}
                 style={{ width: "165%", height: "165%", marginLeft: "-28%", marginTop: "-22%", objectFit: "cover", filter: "contrast(1.22)" }}
               />
               <div

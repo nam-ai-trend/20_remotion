@@ -1,7 +1,7 @@
 {
   "id": "longform-docu",
   "name": "롱폼 다큐멘터리 에디토리얼 (45종 키네틱 뼈대)",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "fps": 30,
   "aspectRatio": "16:9",
   "genres": ["documentary", "history", "economy", "mystery", "investigation"],
