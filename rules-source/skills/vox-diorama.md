@@ -9,7 +9,8 @@ description: Produce Vox-style animated handcrafted paper-cutout & corrugated ca
 
 ## 핵심 철칙
 1. **Generate-First (외부 API 긁어오기 대신 직접 생성)**:
-   - 모든 핵심 씬과 에셋은 **Google Flow CLI** (`flow`, `gflow-cli >= 0.119.0`, 기본 프로필 또는 사용자 지정 프로필)로 생성한다.
+   - 모든 핵심 씬과 에셋은 **Google Flow CLI** (`flow`, `gflow-cli >= 0.123.0`, 기본 프로필 또는 사용자 지정 프로필)로 생성한다.
+   - *(만약 `UiSelectorDriftError` (exit 23)가 발생하면 `flow update` 또는 `uv tool upgrade gflow-cli`로 최신 버전 업데이트 후 재시도하거나, 기존 Flow 프로젝트 ID를 `--project <id>`로 지정해 새 프로젝트 버튼 셀렉터를 우회한다.)*
    - 질감이 튀는 외부 무료 사진 스크래핑(`collage_asset_pipeline.py`)은 역사적 실제 증거 사진이 꼭 필요한 예외 씬에만 사용한다.
 2. **마스터 에셋시트 Style Lock**:
    - 에피소드당 먼저 **마스터 디자인 에셋시트 1장**(`16:9`)을 `ref/vox-diorama/master_style_bible.png`를 `--ref`로 걸어 생성한다. (주제에 맞는 5색 팔레트, 주인공 종이 캐릭터 1~2명, 핵심 소품/아이콘 4~5종 포함)

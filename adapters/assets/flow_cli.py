@@ -123,16 +123,34 @@ class FlowCLIProvider(AssetProvider):
         if not binary:
             raise RuntimeError(f"[{DiagnosticCode.DEPENDENCY_MISSING.value}] Flow CLI not installed.")
 
-        os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
-        cmd = [binary, "image", "generate", "--prompt", prompt, "--out", out_path]
+        out_abs = os.path.abspath(out_path)
+        out_dir = os.path.dirname(out_abs)
+        os.makedirs(out_dir, exist_ok=True)
+
         ref_image = kwargs.get("ref_image")
+        aspect = kwargs.get("aspect", "16:9")
+        project = kwargs.get("project")
+
         if ref_image:
-            cmd.extend(["--ref", str(ref_image)])
+            cmd = [binary, "image", "i2i", prompt, "--ref", str(ref_image), "--aspect", str(aspect), "--out", out_dir, "--json"]
+        else:
+            cmd = [binary, "image", "t2i", prompt, "--aspect", str(aspect), "--out", out_dir, "--json"]
+        if project:
+            cmd.extend(["--project", str(project)])
 
         proc = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
         if proc.returncode != 0:
             err = (proc.stderr or proc.stdout).strip()
-            code = DiagnosticCode.AUTH_REQUIRED if "login" in err.lower() or "auth" in err.lower() else DiagnosticCode.SYNTHESIS_FAILED
+            lower = err.lower()
+            if "uiselectordrifterror" in lower or "ui-selector-drift" in lower or proc.returncode == 23:
+                raise RuntimeError(
+                    f"[{DiagnosticCode.SYNTHESIS_FAILED.value}] Flow CLI UI selector drift (exit 23). "
+                    "Google Flow 웹 UI 변경 또는 로딩 지연으로 발생합니다. "
+                    "`flow update` (또는 `uv tool upgrade gflow-cli`)로 최신 버전으로 업데이트 후 재시도하거나, "
+                    "기존 프로젝트 ID를 `--project <id>`로 지정해 우회하세요. "
+                    f"원본 오류: {err}"
+                )
+            code = DiagnosticCode.AUTH_REQUIRED if "login" in lower or "auth" in lower else DiagnosticCode.SYNTHESIS_FAILED
             raise RuntimeError(f"[{code.value}] Flow CLI image generation failed: {err}")
 
         return {"provider": self.name, "binary": binary, "out_path": out_path}

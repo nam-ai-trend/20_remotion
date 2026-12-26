@@ -293,7 +293,7 @@ server.tool(
           "1. 먼저 check_env로 기존 Flow CLI 설치 여부를 확인하세요.",
           "2. 미설치 상태라면 OS에 맞는 Flow CLI 설치 명령을 실행하세요.",
           "3. Google 로그인이 필요하면 터미널에서 `flow auth login`을 실행해 사용자 본인이 직접 로그인하세요.",
-          "4. 인증 완료 후 테스트 이미지 생성으로 정상 동작을 확인하세요.",
+          "4. 인증 완료 후 테스트 이미지 생성으로 정상 동작을 확인하세요. (UiSelectorDriftError 발생 시 `flow update` 또는 `uv tool upgrade gflow-cli`로 최신 버전 업데이트 후 재시도하거나 `--project <기존프로젝트ID>`로 우회하세요.)",
           "5. Flow CLI 사용이 어렵다면 언제든 byoa-assets(사용자 이미지 주입)로 전환해 영상을 완성할 수 있습니다.",
         ],
         license: "사용자 본인 Google 계정 정책 및 이용약관 준수 필요",
