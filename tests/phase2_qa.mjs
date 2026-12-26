@@ -80,6 +80,7 @@ async function main() {
     assert(fs.existsSync(path.join(tmpDir, ".agents", "skills", "docu-research", "SKILL.md")));
     assert(fs.existsSync(path.join(tmpDir, ".claude", "commands", "docu-research.md")));
     assert(fs.existsSync(path.join(tmpDir, "ref", "ref_voice.mp3")));
+    assert(fs.existsSync(path.join(tmpDir, "public", "sfx", "impact.wav")), "Expected bundled public/sfx/impact.wav");
     assert(fs.existsSync(path.join(tmpDir, ".studio-manifest.json")));
     assert(fs.existsSync(path.join(tmpDir, "src", "templates", "kinetic-typo", "index.tsx")));
     const pkgJson = JSON.parse(fs.readFileSync(path.join(tmpDir, "package.json"), "utf8"));
@@ -98,6 +99,22 @@ async function main() {
     const regAfterAdd = fs.readFileSync(path.join(tmpDir, "src", "core", "registry.ts"), "utf8");
     assert(regAfterAdd.includes("../templates/kinetic-typo"), "registry.ts should keep kinetic-typo");
     assert(regAfterAdd.includes("../templates/ambient-loop"), "registry.ts should add ambient-loop");
+
+    // Verify template-specific style refs & shared textures are installed on add_template
+    const addVox = parseToolJson(
+      await client.callTool({ name: "add_template", arguments: { targetDir: tmpDir, id: "vox-collage" } }),
+    );
+    assert.equal(addVox.ok, true);
+    assert(fs.existsSync(path.join(tmpDir, "ref", "vox-diorama", "master_style_bible.png")), "Expected vox-diorama master_style_bible.png");
+    assert(fs.existsSync(path.join(tmpDir, "ref", "vox-diorama", "STYLE_GUIDE.md")), "Expected vox-diorama STYLE_GUIDE.md");
+    assert(fs.existsSync(path.join(tmpDir, "public", "shared", "vox-diorama", "paper_cream.jpg")), "Expected vox-diorama paper_cream.jpg");
+
+    const addComic = parseToolJson(
+      await client.callTool({ name: "add_template", arguments: { targetDir: tmpDir, id: "cartoon-explainer" } }),
+    );
+    assert.equal(addComic.ok, true);
+    assert(fs.existsSync(path.join(tmpDir, "ref", "comic-history", "wool_felt_texture_ref.jpg")), "Expected comic-history wool_felt_texture_ref.jpg");
+
     const addDup = parseToolJson(
       await client.callTool({ name: "add_template", arguments: { targetDir: tmpDir, id: "ambient-loop" } }),
     );

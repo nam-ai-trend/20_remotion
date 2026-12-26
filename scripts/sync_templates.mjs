@@ -52,10 +52,28 @@ for (const id of TEMPLATE_IDS) {
 fs.rmSync(path.join(PAYLOAD_ROOT, "public", "fonts"), { recursive: true, force: true });
 copyDir(path.join(REPO_ROOT, "public", "fonts"), path.join(PAYLOAD_ROOT, "public", "fonts"));
 
-// Auto-register synced OFL fonts in ASSET_LICENSE_MANIFEST.json for prepublish_audit.py
+// Sync shared SFX, shared textures, and template style reference packs
+const EXTRA_ASSET_DIRS = [
+  { src: path.join(REPO_ROOT, "public", "sfx"), dst: path.join(PAYLOAD_ROOT, "public", "sfx") },
+  { src: path.join(REPO_ROOT, "public", "shared", "vox-diorama"), dst: path.join(PAYLOAD_ROOT, "public", "shared", "vox-diorama") },
+  { src: path.join(REPO_ROOT, "ref", "vox-diorama"), dst: path.join(PAYLOAD_ROOT, "ref", "vox-diorama") },
+  { src: path.join(REPO_ROOT, "ref", "comic-history"), dst: path.join(PAYLOAD_ROOT, "ref", "comic-history") },
+];
+for (const { src, dst } of EXTRA_ASSET_DIRS) {
+  if (fs.existsSync(src)) {
+    fs.rmSync(dst, { recursive: true, force: true });
+    copyDir(src, dst);
+  }
+}
+
+// Auto-register synced OFL fonts, CC0/procedural SFX, and style reference assets in ASSET_LICENSE_MANIFEST.json
 const manifestPath = path.join(PKG_ROOT, "ASSET_LICENSE_MANIFEST.json");
 const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
-const nonFontAssets = manifest.assets.filter((a) => !a.path.startsWith("templates-payload/public/fonts/"));
+const preservedAssets = manifest.assets.filter(
+  (a) =>
+    !a.path.startsWith("templates-payload/public/") &&
+    !a.path.startsWith("templates-payload/ref/"),
+);
 
 function sha256(filePath) {
   const h = crypto.createHash("sha256");
@@ -65,7 +83,9 @@ function sha256(filePath) {
 
 function collectFiles(dir) {
   const out = [];
+  if (!fs.existsSync(dir)) return out;
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (e.name === ".DS_Store") continue;
     const full = path.join(dir, e.name);
     if (e.isDirectory()) out.push(...collectFiles(full));
     else if (e.isFile()) out.push(full);
@@ -73,19 +93,49 @@ function collectFiles(dir) {
   return out;
 }
 
-const fontFiles = collectFiles(path.join(PAYLOAD_ROOT, "public", "fonts")).sort();
-for (const f of fontFiles) {
-  const rel = path.relative(PKG_ROOT, f).split(path.sep).join("/");
-  nonFontAssets.push({
-    path: rel,
-    sha256: sha256(f),
-    source: "Google Fonts / Pretendard / IBM Plex (Open Source Typography)",
-    license: "SIL OFL 1.1",
-    commercialUseAllowed: true,
-    redistributable: true,
-  });
-}
-manifest.assets = nonFontAssets;
+const MEDIA_EXTS = new Set([".mp3", ".wav", ".ogg", ".flac", ".mp4", ".webm", ".mov", ".png", ".jpg", ".jpeg", ".webp", ".ttf", ".otf", ".woff", ".woff2"]);
+
+const registerDir = (dir, meta) => {
+  const files = collectFiles(dir).filter((f) => MEDIA_EXTS.has(path.extname(f).toLowerCase())).sort();
+  for (const f of files) {
+    const rel = path.relative(PKG_ROOT, f).split(path.sep).join("/");
+    preservedAssets.push({
+      path: rel,
+      sha256: sha256(f),
+      ...meta,
+    });
+  }
+  return files.length;
+};
+
+const fontCount = registerDir(path.join(PAYLOAD_ROOT, "public", "fonts"), {
+  source: "Google Fonts / Pretendard / IBM Plex (Open Source Typography)",
+  license: "SIL OFL 1.1",
+  commercialUseAllowed: true,
+  redistributable: true,
+});
+const sfxCount = registerDir(path.join(PAYLOAD_ROOT, "public", "sfx"), {
+  source: "Namdareun AI procedural / CC0 studio SFX library",
+  license: "CC0 1.0 Universal",
+  commercialUseAllowed: true,
+  redistributable: true,
+});
+const sharedCount = registerDir(path.join(PAYLOAD_ROOT, "public", "shared"), {
+  source: "Namdareun AI original paper textures (vox-diorama)",
+  license: "CC0 1.0 Universal",
+  commercialUseAllowed: true,
+  redistributable: true,
+});
+const refCount = registerDir(path.join(PAYLOAD_ROOT, "ref"), {
+  source: "Namdareun AI original style reference sheets (vox-diorama, comic-history)",
+  license: "MIT (Namdareun AI Original)",
+  commercialUseAllowed: true,
+  redistributable: true,
+});
+
+manifest.assets = preservedAssets;
 fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n", "utf8");
-console.log(`Synced core + ${TEMPLATE_IDS.length} cartridges + ${fontFiles.length} OFL fonts into ${PAYLOAD_ROOT}`);
+console.log(
+  `Synced core + ${TEMPLATE_IDS.length} cartridges + ${fontCount} OFL fonts + ${sfxCount} SFX + ${sharedCount} shared textures + ${refCount} style refs into ${PAYLOAD_ROOT}`,
+);
 

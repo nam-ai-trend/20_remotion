@@ -373,6 +373,35 @@ export const resolveTemplate = (query: ResolveTemplateQuery): ResolveTemplateRes
   return entries.map((e) => e.id);
 }
 
+function syncCommonSupportAssets(targetDir: string): void {
+  const sfxSrc = path.join(PAYLOAD_ROOT, "public", "sfx");
+  const sfxDst = path.join(targetDir, "public", "sfx");
+  if (fs.existsSync(sfxSrc) && !fs.existsSync(sfxDst)) {
+    copyDirRecursive(sfxSrc, sfxDst);
+  }
+}
+
+function syncTemplateSupportAssets(targetDir: string, templateId: string): void {
+  if (templateId === "vox-collage") {
+    const refSrc = path.join(PAYLOAD_ROOT, "ref", "vox-diorama");
+    const refDst = path.join(targetDir, "ref", "vox-diorama");
+    if (fs.existsSync(refSrc) && !fs.existsSync(refDst)) {
+      copyDirRecursive(refSrc, refDst);
+    }
+    const sharedSrc = path.join(PAYLOAD_ROOT, "public", "shared", "vox-diorama");
+    const sharedDst = path.join(targetDir, "public", "shared", "vox-diorama");
+    if (fs.existsSync(sharedSrc) && !fs.existsSync(sharedDst)) {
+      copyDirRecursive(sharedSrc, sharedDst);
+    }
+  } else if (templateId === "cartoon-explainer") {
+    const refSrc = path.join(PAYLOAD_ROOT, "ref", "comic-history");
+    const refDst = path.join(targetDir, "ref", "comic-history");
+    if (fs.existsSync(refSrc) && !fs.existsSync(refDst)) {
+      copyDirRecursive(refSrc, refDst);
+    }
+  }
+}
+
 export async function initStudio(opts: {
   targetDir: string;
   templates: TemplateCatalogEntry[];
@@ -392,12 +421,13 @@ export async function initStudio(opts: {
     copyDirRecursive(path.join(PAYLOAD_ROOT, "core"), coreDst);
   }
 
-  // Copy bundled SIL OFL fonts into public/fonts if not present
+  // Copy bundled SIL OFL fonts & studio SFX into public/ if not present
   const fontsSrc = path.join(PAYLOAD_ROOT, "public", "fonts");
   const fontsDst = path.join(targetDir, "public", "fonts");
   if (fs.existsSync(fontsSrc) && !fs.existsSync(fontsDst)) {
     copyDirRecursive(fontsSrc, fontsDst);
   }
+  syncCommonSupportAssets(targetDir);
 
   // Copy modular adapters & public ref voice if not present
   const adaptersDst = path.join(targetDir, "adapters");
@@ -438,6 +468,7 @@ export async function initStudio(opts: {
       continue;
     }
     await installTemplateFiles(tpl, dstTpl);
+    syncTemplateSupportAssets(targetDir, tpl.id);
     manifest.templates[tpl.id] = {
       id: tpl.id,
       version: tpl.version,
@@ -471,6 +502,8 @@ export async function addTemplate(opts: { targetDir: string; template: TemplateC
     };
   }
   const source = await installTemplateFiles(opts.template, dstTpl);
+  syncCommonSupportAssets(targetDir);
+  syncTemplateSupportAssets(targetDir, opts.template.id);
 
   const now = new Date().toISOString();
   const manifest: StudioManifest = loadManifest(targetDir) || {
@@ -544,6 +577,8 @@ export async function updateTemplate(opts: { targetDir: string; template: Templa
 
   fs.rmSync(dstTpl, { recursive: true, force: true });
   const source = await installTemplateFiles(opts.template, dstTpl);
+  syncCommonSupportAssets(targetDir);
+  syncTemplateSupportAssets(targetDir, opts.template.id);
 
   const now = new Date().toISOString();
   const nextManifest: StudioManifest = manifest || {

@@ -152,6 +152,134 @@
       "license": "SIL OFL 1.1",
       "commercialUseAllowed": true,
       "redistributable": true
+    },
+    {
+      "path": "templates-payload/public/sfx/cinematic_impact.wav",
+      "sha256": "40d8ccefd819b8328b9b4b048bf45b4198d5dddd11076d9a641bca5ab2995b02",
+      "source": "Namdareun AI procedural / CC0 studio SFX library",
+      "license": "CC0 1.0 Universal",
+      "commercialUseAllowed": true,
+      "redistributable": true
+    },
+    {
+      "path": "templates-payload/public/sfx/click.wav",
+      "sha256": "d283400a3aca3fa4e6ed4f30d054eb3941a5df94839510d174a13b7e6c96ee5c",
+      "source": "Namdareun AI procedural / CC0 studio SFX library",
+      "license": "CC0 1.0 Universal",
+      "commercialUseAllowed": true,
+      "redistributable": true
+    },
+    {
+      "path": "templates-payload/public/sfx/glass.wav",
+      "sha256": "93dc043ba17b0f1bee9508c0d53f20544c8d3203786560d341217956091a726f",
+      "source": "Namdareun AI procedural / CC0 studio SFX library",
+      "license": "CC0 1.0 Universal",
+      "commercialUseAllowed": true,
+      "redistributable": true
+    },
+    {
+      "path": "templates-payload/public/sfx/impact.wav",
+      "sha256": "45ee9607e7d8ae4d67b59368bb2b910c15374c832b96b628a13131fdad906b07",
+      "source": "Namdareun AI procedural / CC0 studio SFX library",
+      "license": "CC0 1.0 Universal",
+      "commercialUseAllowed": true,
+      "redistributable": true
+    },
+    {
+      "path": "templates-payload/public/sfx/pop.wav",
+      "sha256": "37cd5998709f4786255dbbc58807de4c37cad3ddb0445f7be84a447d12f9817f",
+      "source": "Namdareun AI procedural / CC0 studio SFX library",
+      "license": "CC0 1.0 Universal",
+      "commercialUseAllowed": true,
+      "redistributable": true
+    },
+    {
+      "path": "templates-payload/public/sfx/riser.wav",
+      "sha256": "53dc8c5e4730fb699585fb00059859b4e22c77096cf28f6587ac9315fd599c6a",
+      "source": "Namdareun AI procedural / CC0 studio SFX library",
+      "license": "CC0 1.0 Universal",
+      "commercialUseAllowed": true,
+      "redistributable": true
+    },
+    {
+      "path": "templates-payload/public/sfx/tick.wav",
+      "sha256": "2dec8d4f43df08a1b0f47eebcac1ce63a192d6dac5e2676660bc1d710406c857",
+      "source": "Namdareun AI procedural / CC0 studio SFX library",
+      "license": "CC0 1.0 Universal",
+      "commercialUseAllowed": true,
+      "redistributable": true
+    },
+    {
+      "path": "templates-payload/public/sfx/whoosh.wav",
+      "sha256": "b140d5ed229a809c79041f59537f0fe1d2f1d8460343401df6266644867c5bf5",
+      "source": "Namdareun AI procedural / CC0 studio SFX library",
+      "license": "CC0 1.0 Universal",
+      "commercialUseAllowed": true,
+      "redistributable": true
+    },
+    {
+      "path": "templates-payload/public/shared/vox-diorama/paper_cream.jpg",
+      "sha256": "e9fd7e223318d1bcea591b73229392d2c80a9c6344b4d0e22d7c7220136319a5",
+      "source": "Namdareun AI original paper textures (vox-diorama)",
+      "license": "CC0 1.0 Universal",
+      "commercialUseAllowed": true,
+      "redistributable": true
+    },
+    {
+      "path": "templates-payload/public/shared/vox-diorama/paper_green.jpg",
+      "sha256": "58d9b3772e7bd3380bd78acde44ab7c7ec60f00afc7a43058951702041c3ba81",
+      "source": "Namdareun AI original paper textures (vox-diorama)",
+      "license": "CC0 1.0 Universal",
+      "commercialUseAllowed": true,
+      "redistributable": true
+    },
+    {
+      "path": "templates-payload/ref/comic-history/wool_felt_texture_ref.jpg",
+      "sha256": "644a7b428dea5f84c2dd2dda91e6b32610a46148f0edae5f3490fd7a28116c63",
+      "source": "Namdareun AI original style reference sheets (vox-diorama, comic-history)",
+      "license": "MIT (Namdareun AI Original)",
+      "commercialUseAllowed": true,
+      "redistributable": true
+    },
+    {
+      "path": "templates-payload/ref/vox-diorama/master_style_bible.png",
+      "sha256": "e5a04cdb57d744e17c3d6c38f615c3536b0b7b4707ea374dd67dffc006e540cb",
+      "source": "Namdareun AI original style reference sheets (vox-diorama, comic-history)",
+      "license": "MIT (Namdareun AI Original)",
+      "commercialUseAllowed": true,
+      "redistributable": true
+    },
+    {
+      "path": "templates-payload/ref/vox-diorama/ref_scene_01_stage.png",
+      "sha256": "3d9903b0f7805abb6b45430a4d9db5e106c007fa354aaf9a151bb013827c225b",
+      "source": "Namdareun AI original style reference sheets (vox-diorama, comic-history)",
+      "license": "MIT (Namdareun AI Original)",
+      "commercialUseAllowed": true,
+      "redistributable": true
+    },
+    {
+      "path": "templates-payload/ref/vox-diorama/ref_scene_02_scale.png",
+      "sha256": "44288a28b2e84961af7252b68bd4f5d4a6f21e9df2ff6e02db70d55812311437",
+      "source": "Namdareun AI original style reference sheets (vox-diorama, comic-history)",
+      "license": "MIT (Namdareun AI Original)",
+      "commercialUseAllowed": true,
+      "redistributable": true
+    },
+    {
+      "path": "templates-payload/ref/vox-diorama/ref_scene_03_crumble.png",
+      "sha256": "2e5437e7bfb75d97571575628ddb411fa440576287f42648e55b370a1d666ee6",
+      "source": "Namdareun AI original style reference sheets (vox-diorama, comic-history)",
+      "license": "MIT (Namdareun AI Original)",
+      "commercialUseAllowed": true,
+      "redistributable": true
+    },
+    {
+      "path": "templates-payload/ref/vox-diorama/ref_scene_04_ending.png",
+      "sha256": "53f98fbd7392476fcd0618851a4c75fdef4500081a8648c9fe9b37a17fa4a6d6",
+      "source": "Namdareun AI original style reference sheets (vox-diorama, comic-history)",
+      "license": "MIT (Namdareun AI Original)",
+      "commercialUseAllowed": true,
+      "redistributable": true
     }
   ]
 }
