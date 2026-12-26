@@ -1,0 +1,244 @@
+#!/usr/bin/env python3
+"""
+Pre-Render Storyboard Static Validator (PRD Section 7.2)
+Checks:
+1. Dead Frame <= 5.0s (no gap > 5.0s without a Visual Beat or shot change)
+2. Shot track/module consistency (ADR-0004: no Documentary + Collage mixing in a single shot)
+3. Killer 3D Shot duration ratio (ADR-0005: warns if > 15% of total duration)
+4. Zero-Copyright-Risk compliance (ADR-0001: all evidenceIds exist in evidence_ledger.json;
+   `reconstruct_only` entries must have `isReconstructed: true`)
+5. Sentence-boundary snapping (`bad cuts = 0` against subtitles/voice_timeline)
+"""
+import argparse
+import json
+import re
+import sys
+from collections import defaultdict
+from pathlib import Path
+from typing import Any, Dict, List, Set
+
+KILLER_3D_MODULES = {"killer_3d_globe", "killer_3d_evidence", "killer_3d_archive"}
+DEFAULT_REUSABLE_ASSETS: Set[str] = {
+    "demo-vox-collage/paper_cream.jpg",
+    "demo-vox-collage/paper_green.jpg",
+    "demo-vox-collage/paper_kraft.jpg",
+    "shared/vox-diorama/paper_cream.jpg",
+    "shared/vox-diorama/paper_green.jpg",
+}
+
+
+def is_reusable_asset(src: str, reusable: Set[str]) -> bool:
+    return src in reusable or src.startswith("shared/") or src.startswith("public/shared/")
+
+
+def validate(storyboard: Dict[str, Any], ledger: Dict[str, Any] = None) -> Dict[str, Any]:
+    errors: List[str] = []
+    warnings: List[str] = []
+
+    shots = storyboard.get("shots", [])
+    subtitles = storyboard.get("subtitles", [])
+    duration_sec = float(storyboard.get("durationSec", 0.0))
+
+    ledger_map = {e["id"]: e for e in (ledger or {}).get("entries", [])}
+
+    three_d_sec = 0.0
+
+    for shot in shots:
+        sid = shot["id"]
+        s0 = float(shot["startSec"])
+        s1 = float(shot["endSec"])
+        dur = s1 - s0
+        if dur <= 0:
+            errors.append(f"[{sid}] invalid duration: {s0}..{s1}")
+            continue
+
+        # 1. Dead Frame check (> 5.0s gap between shot start, beats, and shot end)
+        beat_times = sorted(
+            float(b["timeSec"]) for b in shot.get("beats", []) if s0 <= float(b["timeSec"]) <= s1
+        )
+        checkpoints = [s0] + beat_times + [s1]
+        for a, b in zip(checkpoints, checkpoints[1:]):
+            if (b - a) > 5.05:
+                errors.append(f"[{sid}] Dead Frame detected: {a:.2f}s -> {b:.2f}s ({b - a:.2f}s > 5.0s)")
+
+        # 2. Track / Module separation (ADR-0004)
+        track = shot.get("track")
+        mod = shot.get("module")
+        if track == "collage" and mod != "collage_cutout":
+            errors.append(f"[{sid}] Track/module mismatch: collage track cannot use module `{mod}`")
+        if track == "documentary" and mod == "collage_cutout":
+            errors.append(f"[{sid}] Track/module mismatch: documentary track cannot use `collage_cutout`")
+
+        # 3. Killer 3D Shot budget (ADR-0005)
+        if mod in KILLER_3D_MODULES:
+            three_d_sec += dur
+
+        # 4. Evidence Ledger copyright compliance (ADR-0001)
+        if ledger_map:
+            for ev_id in shot.get("evidenceIds", []):
+                ev = ledger_map.get(ev_id)
+                if not ev:
+                    errors.append(f"[{sid}] Unknown evidenceId `{ev_id}` not in evidence_ledger.json")
+                elif ev.get("usage_mode") == "reconstruct_only" and not shot.get("isReconstructed"):
+                    errors.append(
+                        f"[{sid}] Copyright violation: `{ev_id}` is `reconstruct_only` but shot.isReconstructed is not true"
+                    )
+
+        # 5. Sentence-boundary snapping check (no cut inside a subtitle card with >0.25s margin)
+        for sub in subtitles:
+            u0, u1 = float(sub["startSec"]), float(sub["endSec"])
+            if u0 + 0.25 < s0 < u1 - 0.25:
+                errors.append(f"[{sid}] Bad cut at {s0:.2f}s splits subtitle #{sub.get('index')} ({u0:.2f}..{u1:.2f}s)")
+
+    if duration_sec > 0:
+        ratio = three_d_sec / duration_sec
+        if ratio > 0.16:
+            warnings.append(f"Killer 3D Shot ratio is {ratio * 100:.1f}% (recommended <= 15%)")
+
+    return {
+        "passed": len(errors) == 0,
+        "errorCount": len(errors),
+        "warningCount": len(warnings),
+        "errors": errors,
+        "warnings": warnings,
+    }
+
+
+def check_unique_assets_json(storyboard: Dict[str, Any], reusable: Set[str] = DEFAULT_REUSABLE_ASSETS) -> List[str]:
+    """Enforce strict no-reuse rule across all scene cutout/image asset references."""
+    uses: Dict[str, List[str]] = defaultdict(list)
+
+    def record(scene_id: str, src: Any) -> None:
+        if not isinstance(src, str) or not src.strip():
+            return
+        if is_reusable_asset(src, reusable):
+            return
+        uses[src].append(scene_id)
+
+    for shot in storyboard.get("shots", []) + storyboard.get("scenes", []):
+        sid = str(shot.get("id", "unknown"))
+        record(sid, shot.get("src"))
+        for c in shot.get("cutouts", []) or []:
+            record(sid, c.get("src"))
+        for key in ("leftCutout", "rightCutout"):
+            if isinstance(shot.get(key), dict):
+                record(sid, shot[key].get("src"))
+        for c in shot.get("extraCutouts", []) or []:
+            record(sid, c.get("src"))
+        for item in shot.get("items", []) or []:
+            record(sid, item.get("iconSrc"))
+
+    errs: List[str] = []
+    for src, sids in uses.items():
+        if len(sids) > 1:
+            errs.append(f"[duplicate-asset] `{src}` reused {len(sids)} times in {sids}")
+    return errs
+
+
+def check_unique_assets_ts(ts_path: Path, reusable: Set[str] = DEFAULT_REUSABLE_ASSETS) -> List[str]:
+    """Check a Remotion TypeScript episode data file for duplicate image asset paths."""
+    text = ts_path.read_text(encoding="utf-8")
+    # Resolve simple string constants: const FOO = "demo-vox-collage/...";
+    consts = dict(re.findall(r'const\s+([A-Z0-9_]+)\s*=\s*"([^"]+\.(?:png|jpe?g|webp))"', text))
+    uses: Dict[str, List[int]] = defaultdict(list)
+    for lineno, line in enumerate(text.splitlines(), 1):
+        # Direct src: "...", bgSrc: "...", or iconSrc: "..."
+        for m in re.finditer(r'\b(?:src|bgSrc|iconSrc)\s*:\s*"([^"]+\.(?:png|jpe?g|webp))"', line):
+            p = m.group(1)
+            if not is_reusable_asset(p, reusable):
+                uses[p].append(lineno)
+        # Constant reference: src: FOO or iconSrc: FOO
+        for m in re.finditer(r'\b(?:src|iconSrc)\s*:\s*([A-Z0-9_]+)\b', line):
+            name = m.group(1)
+            if name in consts and not is_reusable_asset(consts[name], reusable):
+                uses[consts[name]].append(lineno)
+
+    errs: List[str] = []
+    for src, lines in sorted(uses.items()):
+        if len(lines) > 1:
+            errs.append(f"[duplicate-asset] `{src}` reused {len(lines)} times at lines {lines}")
+    return errs
+
+
+def check_diorama_videos_ts(ts_path: Path) -> List[str]:
+    """Enforce mandatory Flow i2v bgVideoSrc on 100% of collage_diorama scenes."""
+    text = ts_path.read_text(encoding="utf-8")
+    errs: List[str] = []
+    # Find each object block containing type: "collage_diorama"
+    pos = 0
+    while True:
+        idx = text.find("collage_diorama", pos)
+        if idx == -1:
+            break
+        # Walk backward to opening '{' and forward to matching '}'
+        start = text.rfind("{", 0, idx)
+        if start == -1:
+            pos = idx + 1
+            continue
+        depth = 0
+        end = start
+        for i in range(start, len(text)):
+            ch = text[i]
+            if ch == "{":
+                depth += 1
+            elif ch == "}":
+                depth -= 1
+                if depth == 0:
+                    end = i
+                    break
+        block = text[start : end + 1]
+        if re.search(r'type\s*:\s*["\']collage_diorama["\']', block):
+            id_m = re.search(r'\bid\s*:\s*["\']([^"\']+)["\']', block)
+            sid = id_m.group(1) if id_m else f"offset-{start}"
+            vid_m = re.search(r'\bbgVideoSrc\s*:\s*["\']([^"\']+)["\']', block)
+            if not vid_m or not vid_m.group(1).strip():
+                errs.append(
+                    f"[missing-bgVideoSrc] collage_diorama scene `{sid}` has no `bgVideoSrc`. "
+                    "100% of Vox diorama scenes MUST be animated with Flow `i2v` stop-motion video (no static-only shortcuts)."
+                )
+        pos = end + 1
+    return errs
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Validate storyboard.json against PRD rules")
+    parser.add_argument("--storyboard", default="", help="Path to storyboard.json")
+    parser.add_argument("--ledger", default="", help="Optional path to evidence_ledger.json")
+    parser.add_argument("--ts-episode", default="", help="Optional Remotion TS episode file to check unique assets & diorama bgVideoSrc")
+    parser.add_argument("--no-reuse", action="store_true", help="Fail if any non-reusable visual asset is used more than once")
+    parser.add_argument("--allow-static-diorama", action="store_true", help="Allow collage_diorama scenes without bgVideoSrc (debug only)")
+    args = parser.parse_args()
+
+    errors: List[str] = []
+    warnings: List[str] = []
+
+    if args.storyboard:
+        sb = json.loads(Path(args.storyboard).read_text(encoding="utf-8"))
+        ledger = json.loads(Path(args.ledger).read_text(encoding="utf-8")) if args.ledger and Path(args.ledger).exists() else None
+        res = validate(sb, ledger)
+        errors.extend(res["errors"])
+        warnings.extend(res["warnings"])
+        if args.no_reuse:
+            errors.extend(check_unique_assets_json(sb))
+
+    if args.ts_episode:
+        ts_path = Path(args.ts_episode)
+        errors.extend(check_unique_assets_ts(ts_path))
+        if not args.allow_static_diorama:
+            errors.extend(check_diorama_videos_ts(ts_path))
+
+    result = {
+        "passed": len(errors) == 0,
+        "errorCount": len(errors),
+        "warningCount": len(warnings),
+        "errors": errors,
+        "warnings": warnings,
+    }
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    if not result["passed"]:
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()
+

@@ -2,7 +2,7 @@ import React from "react";
 import { AbsoluteFill, Img, Loop, OffthreadVideo, interpolate, staticFile } from "remotion";
 import { KINETIC_PALETTE, clamp01, easeInOutCubic, easeOutCubic } from "./KineticKit";
 import { WhipCamera } from "./ArchetypeStages";
-import type { StageProps } from "./ExtendedArchetypesA";
+import { resolveShotPanels, type StageProps } from "./ExtendedArchetypesA";
 import { TYPOGRAPHY } from "../theme";
 
 const P = KINETIC_PALETTE;
@@ -448,17 +448,19 @@ export const StageMapExplainer: React.FC<StageProps> = ({ shot, t, localFrame })
 /* 36. BEFORE / AFTER WIPE — Vertical gold curtain slider sweeping across split contrast */
 export const StageBeforeAfterWipe: React.FC<StageProps> = ({ shot, t, dur, localFrame }) => {
   const split = interpolate(easeInOutCubic(clamp01(t / Math.min(3.5, dur * 0.7))), [0, 1], [18, 62]);
+  const leftImg = shot.panels?.[0]?.img || shot.splitCells?.[0]?.img || shot.bgImage;
+  const rightImg = shot.panels?.[1]?.img || shot.splitCells?.[1]?.img || shot.bgImage;
   return (
     <WhipCamera localFrame={localFrame} dir="left">
       <AbsoluteFill style={{ background: "#0A0C10", overflow: "hidden" }}>
         {/* Right/After layer */}
         <AbsoluteFill>
-          <Media image={shot.bgImage} style={{ filter: "grayscale(1) contrast(1.4) brightness(0.45)" }} />
+          <Media image={rightImg} style={{ filter: "grayscale(1) contrast(1.4) brightness(0.45)" }} />
           <AbsoluteFill style={{ background: "rgba(180,28,20,0.22)" }} />
         </AbsoluteFill>
         {/* Left/Before layer clipped by curtain */}
         <AbsoluteFill style={{ clipPath: `inset(0 ${100 - split}% 0 0)` }}>
-          <Media image={shot.bgImage} style={{ filter: "grayscale(0.6) sepia(0.3) brightness(0.55)" }} />
+          <Media image={leftImg} style={{ filter: "grayscale(0.6) sepia(0.3) brightness(0.55)" }} />
         </AbsoluteFill>
         {/* Gold Vertical Divider Line */}
         <div style={{ position: "absolute", top: 0, bottom: 0, left: `${split}%`, width: 5, background: P.accent, boxShadow: "0 0 24px #FFC21A" }} />
@@ -474,11 +476,17 @@ export const StageBeforeAfterWipe: React.FC<StageProps> = ({ shot, t, dur, local
 /* 37. VERTICAL TIMELINE — Centered vertical axis with alternating photo+text event cards (zero empty boxes) */
 export const StageVerticalTimeline: React.FC<StageProps> = ({ shot, t, localFrame }) => {
   const grow = easeOutCubic(clamp01(t / 1.4));
-  const items = [
-    { side: "left", yr: "STAGE 01", txt: shot.kicker || "초기 국면과 배경", img: shot.bgImage },
-    { side: "right", yr: "STAGE 02", txt: shot.subline?.slice(0, 26) || "핵심 전환점", img: shot.bgImage },
-    { side: "left", yr: "STAGE 03", txt: shot.headline.replace("\n", " ").slice(0, 26), img: shot.bgImage },
-  ];
+  const resolved = resolveShotPanels(shot, [
+    { tag: "STAGE 01", title: shot.kicker || "초기 국면과 배경", sub: "", metric: "STAGE 01", img: shot.bgImage },
+    { tag: "STAGE 02", title: shot.subline?.slice(0, 26) || "핵심 전환점", sub: "", metric: "STAGE 02", img: shot.bgImage },
+    { tag: "STAGE 03", title: shot.headline.replace("\n", " ").slice(0, 26), sub: "", metric: "STAGE 03", img: shot.bgImage },
+  ]);
+  const items = resolved.slice(0, 3).map((item, i) => ({
+    side: i % 2 === 0 ? "left" : "right",
+    yr: item.metric || item.tag,
+    txt: item.title,
+    img: item.img,
+  }));
   return (
     <WhipCamera localFrame={localFrame} dir="down">
       <AbsoluteFill style={{ background: "#0C1018", padding: "94px 100px 186px 100px" }}>
@@ -503,10 +511,11 @@ export const StageVerticalTimeline: React.FC<StageProps> = ({ shot, t, localFram
   );
 };
 
-/* 38. TICKER TAPE — 1929 Wall Street paper ticker ribbons typing continuously across screen */
+/* 38. TICKER TAPE — Dynamic editorial ticker ribbons typing continuously across screen */
 export const StageTickerTape: React.FC<StageProps> = ({ shot, t, localFrame }) => {
   const shift = -t * 180;
-  const line = `${shot.kicker}  ●  ${shot.headline.replace("\n", " ")}  ●  1929.10.28 −13%  ●  1929.10.29 −12%  ●  1930: 1,350 BANKS  ●  1931: 2,293 BANKS  ●  `;
+  const parts = [shot.kicker, shot.headline.replace("\n", " "), shot.subline, shot.sourceNote].filter(Boolean);
+  const line = `${parts.join("  ●  ")}  ●  `;
   return (
     <WhipCamera localFrame={localFrame} dir="right">
       <AbsoluteFill style={{ background: "#101216", overflow: "hidden" }}>

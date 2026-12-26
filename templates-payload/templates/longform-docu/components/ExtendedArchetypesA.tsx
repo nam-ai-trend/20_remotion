@@ -26,6 +26,52 @@ const Media: React.FC<{ video?: string; image?: string; style?: React.CSSPropert
     <div style={{ width: "100%", height: "100%", background: "radial-gradient(ellipse at 40% 35%, #232A38 0%, #10141C 68%, #07090E 100%)", ...style }} />
   );
 
+export interface ResolvedPanelItem {
+  tag: string;
+  title: string;
+  sub: string;
+  metric: string;
+  img?: string;
+  color?: string;
+}
+
+export function resolveShotPanels(
+  shot: FullShotSpec,
+  defaults: ResolvedPanelItem[],
+): ResolvedPanelItem[] {
+  if (shot.panels && shot.panels.length > 0) {
+    return shot.panels.map((p, i) => ({
+      tag: p.tag || defaults[i]?.tag || `0${i + 1}`,
+      title: p.title,
+      sub: p.sub || defaults[i]?.sub || "",
+      metric: p.metric || defaults[i]?.metric || `STEP 0${i + 1}`,
+      img: p.img || shot.bgImage,
+      color: p.color || defaults[i]?.color,
+    }));
+  }
+  if (shot.stackLayers && shot.stackLayers.length > 0) {
+    return shot.stackLayers.slice(0, defaults.length).map((l, i) => ({
+      tag: l.tag || defaults[i]?.tag || `0${i + 1}`,
+      title: l.title,
+      sub: l.detail || defaults[i]?.sub || "",
+      metric: l.num || defaults[i]?.metric || `0${i + 1}`,
+      img: l.img || shot.bgImage,
+      color: defaults[i]?.color,
+    }));
+  }
+  if (shot.splitCells && shot.splitCells.length > 0) {
+    return shot.splitCells.slice(0, defaults.length).map((c, i) => ({
+      tag: c.chip || defaults[i]?.tag || `0${i + 1}`,
+      title: c.caption,
+      sub: c.year || defaults[i]?.sub || "",
+      metric: c.year || defaults[i]?.metric || `0${i + 1}`,
+      img: c.img || shot.bgImage,
+      color: defaults[i]?.color,
+    }));
+  }
+  return defaults.map((d) => ({ ...d, img: d.img || shot.bgImage }));
+}
+
 /* 1. VISUAL INVESTIGATION — Shared timeline playhead + multi-evidence sync desk */
 export const StageVisualInvestigation: React.FC<StageProps> = ({ shot, t, dur, localFrame }) => {
   const playX = interpolate(t, [0, dur], [8, 92], { extrapolateRight: "clamp" });
@@ -264,11 +310,23 @@ export const StageSwissMotion: React.FC<StageProps> = ({ shot, t, localFrame }) 
 /* 10. BAUHAUS SHAPES — Rich archival photo + bold geometric proportion cards (zero empty boxes) */
 export const StageBauhausShapes: React.FC<StageProps> = ({ shot, t, localFrame }) => {
   const p = easeOutCubic(clamp01(t / 1.1));
-  const cards = [
-    { phase: "PHASE 01", title: "초기 충격", metric: "STEP 01", img: shot.bgImage, bg: "#141414", fg: "#F5F0E4", accent: "#FFC21A" },
-    { phase: "PHASE 02", title: "시스템 전이", metric: "STEP 02", img: shot.bgImage, bg: "#B82318", fg: "#FFFFFF", accent: "#FFC21A" },
-    { phase: "PHASE 03", title: "구조적 결과", metric: "STEP 03", img: shot.bgImage, bg: "#16355E", fg: "#FFFFFF", accent: "#FFC21A" },
+  const palettes = [
+    { bg: "#141414", fg: "#F5F0E4", accent: "#FFC21A" },
+    { bg: "#B82318", fg: "#FFFFFF", accent: "#FFC21A" },
+    { bg: "#16355E", fg: "#FFFFFF", accent: "#FFC21A" },
   ];
+  const resolved = resolveShotPanels(shot, [
+    { tag: "PHASE 01", title: shot.kicker || "핵심 배경", sub: "", metric: "STEP 01", img: shot.bgImage },
+    { tag: "PHASE 02", title: shot.headline.replace("\n", " ").slice(0, 18), sub: "", metric: "STEP 02", img: shot.bgImage },
+    { tag: "PHASE 03", title: shot.subline?.slice(0, 18) || "구조적 결과", sub: "", metric: "STEP 03", img: shot.bgImage },
+  ]);
+  const cards = resolved.slice(0, 3).map((item, i) => ({
+    phase: item.tag,
+    title: item.title,
+    metric: item.metric,
+    img: item.img,
+    ...palettes[i % palettes.length],
+  }));
   return (
     <WhipCamera localFrame={localFrame} dir="up">
       <AbsoluteFill style={{ background: "#EDE7D9", color: "#121212", padding: "96px 96px 186px 96px" }}>
@@ -344,11 +402,12 @@ export const StageScaleZoom: React.FC<StageProps> = ({ shot, t, localFrame }) =>
 /* 13. BLUEPRINT — Prussian blue cyanotype engineering drawing with embedded archival plates (no empty boxes) */
 export const StageBlueprint: React.FC<StageProps> = ({ shot, t, localFrame }) => {
   const d = easeOutCubic(clamp01(t / 1.3));
-  const nodes = [
-    { tag: "01 // INPUT", title: "초기 요인", sub: "핵심 변수 · 구조적 변화", img: shot.bgImage, color: "#9CD0FF" },
-    { tag: "02 // MECHANISM", title: "작동 메커니즘", sub: "인과 연결 · 압력 누적", img: shot.bgImage, color: "#FFC21A" },
-    { tag: "03 // IMPACT", title: "최종 파급", sub: "구조적 결과 · 전환점", img: shot.bgImage, color: "#FF6E63" },
-  ];
+  const colors = ["#9CD0FF", "#FFC21A", "#FF6E63"];
+  const nodes = resolveShotPanels(shot, [
+    { tag: "01 // INPUT", title: shot.kicker || "핵심 변수", sub: "구조적 출발점", metric: "01", img: shot.bgImage, color: colors[0] },
+    { tag: "02 // MECHANISM", title: shot.headline.replace("\n", " ").slice(0, 18), sub: "인과 연결 · 작동 구조", metric: "02", img: shot.bgImage, color: colors[1] },
+    { tag: "03 // IMPACT", title: "최종 파급", sub: shot.subline?.slice(0, 28) || "구조적 전환점", metric: "03", img: shot.bgImage, color: colors[2] },
+  ]).slice(0, 3).map((item, i) => ({ ...item, color: item.color || colors[i % colors.length] }));
   return (
     <WhipCamera localFrame={localFrame} dir="left">
       <AbsoluteFill style={{ background: "radial-gradient(circle at 50% 45%, #123F73 0%, #0A274A 75%, #071B36 100%)", padding: "96px 96px 186px 96px" }}>
@@ -445,11 +504,21 @@ export const StagePenPlotter: React.FC<StageProps> = ({ shot, t, localFrame }) =
 /* 15. ASSEMBLY LINE — 3-Floor Cross-section with embedded archival photos per floor */
 export const StageAssemblyLine: React.FC<StageProps> = ({ shot, t, localFrame }) => {
   const flow = (t * 80) % 40;
-  const floors = [
-    { fl: "3F · SURFACE LAYER", desc: "겉으로 드러난 현상과 지표", bg: "#1B1E28", border: "#FFC21A", img: shot.bgImage },
-    { fl: "2F · CORE SYSTEM", desc: "내부 구조와 작동 원리", bg: "#161B26", border: "#60A5FA", img: shot.bgImage },
-    { fl: "1F · FOUNDATION", desc: "근본 원인과 파급 결과", bg: "#221417", border: "#FF4A3D", img: shot.bgImage },
+  const floorStyles = [
+    { bg: "#1B1E28", border: "#FFC21A" },
+    { bg: "#161B26", border: "#60A5FA" },
+    { bg: "#221417", border: "#FF4A3D" },
   ];
+  const floors = resolveShotPanels(shot, [
+    { tag: "3F · SURFACE LAYER", title: shot.kicker || "겉으로 드러난 현상", sub: "", metric: "3F", img: shot.bgImage },
+    { tag: "2F · CORE SYSTEM", title: shot.headline.replace("\n", " ").slice(0, 22), sub: "", metric: "2F", img: shot.bgImage },
+    { tag: "1F · FOUNDATION", title: shot.subline?.slice(0, 24) || "근본 원인과 결과", sub: "", metric: "1F", img: shot.bgImage },
+  ]).slice(0, 3).map((item, i) => ({
+    fl: item.tag,
+    desc: item.title,
+    img: item.img,
+    ...floorStyles[i % floorStyles.length],
+  }));
   return (
     <WhipCamera localFrame={localFrame} dir="up">
       <AbsoluteFill style={{ background: "#0B0E14", color: "#F5F2EA", padding: "94px 96px 186px 96px" }}>
@@ -477,7 +546,12 @@ export const StageAssemblyLine: React.FC<StageProps> = ({ shot, t, localFrame })
 /* 16. TEARDOWN — Exploded 4-part mechanical breakdown with hairline callouts */
 export const StageTeardown: React.FC<StageProps> = ({ shot, t, localFrame }) => {
   const spread = easeOutCubic(clamp01(t / 1.1));
-  const parts = ["01 · TRIGGER", "02 · LEVERAGE", "03 · CONTAGION", "04 · BREAKDOWN"];
+  const parts = resolveShotPanels(shot, [
+    { tag: "01 · INPUT", title: "PART 01", sub: "", metric: "01", img: shot.bgImage },
+    { tag: "02 · DRIVER", title: "PART 02", sub: "", metric: "02", img: shot.bgImage },
+    { tag: "03 · SPREAD", title: "PART 03", sub: "", metric: "03", img: shot.bgImage },
+    { tag: "04 · IMPACT", title: "PART 04", sub: "", metric: "04", img: shot.bgImage },
+  ]).slice(0, 4);
   return (
     <WhipCamera localFrame={localFrame} dir="zoom">
       <AbsoluteFill style={{ background: "#12151C", padding: "98px 96px 186px 96px" }}>
@@ -488,9 +562,9 @@ export const StageTeardown: React.FC<StageProps> = ({ shot, t, localFrame }) => 
         <div style={{ marginTop: 48, display: "flex", justifyContent: "center", gap: Math.round(16 + spread * 44), alignItems: "center", height: 420 }}>
           {parts.map((pt, i) => (
             <div key={i} style={{ width: 340, height: 340, background: "linear-gradient(145deg, #1E2430 0%, #0F131A 100%)", border: `2px solid ${i === 3 ? P.alert : P.accent}`, padding: 26, transform: `translateY(${(i - 1.5) * spread * 22}px)`, display: "flex", flexDirection: "column", justifyContent: "space-between", boxShadow: "0 24px 50px rgba(0,0,0,0.6)" }}>
-              <div style={{ fontFamily: TYPOGRAPHY.mono, fontSize: 22, fontWeight: 900, color: i === 3 ? P.alert : P.accent }}>{pt}</div>
-              <div style={{ height: 150, overflow: "hidden", border: "1px solid rgba(255,255,255,0.2)" }}><Media image={shot.bgImage} style={{ filter: "grayscale(1) contrast(1.2)" }} /></div>
-              <div style={{ fontFamily: TYPOGRAPHY.mono, fontSize: 15, color: P.muted }}>COMPONENT #{i + 1}</div>
+              <div style={{ fontFamily: TYPOGRAPHY.mono, fontSize: 22, fontWeight: 900, color: i === 3 ? P.alert : P.accent }}>{pt.tag}</div>
+              <div style={{ height: 150, overflow: "hidden", border: "1px solid rgba(255,255,255,0.2)" }}><Media image={pt.img} style={{ filter: "grayscale(1) contrast(1.2)" }} /></div>
+              <div style={{ fontFamily: TYPOGRAPHY.mono, fontSize: 16, color: P.muted }}>{pt.title}</div>
             </div>
           ))}
         </div>
@@ -501,11 +575,16 @@ export const StageTeardown: React.FC<StageProps> = ({ shot, t, localFrame }) => 
 
 /* 17. INSTRUCTION MANUAL — Rich 3-Step Illustrated Field Manual (each box paired with real archival photo!) */
 export const StageInstructionManual: React.FC<StageProps> = ({ shot, t, localFrame }) => {
-  const steps = [
-    { n: "01", title: "초기 신호", sub: "시장·지표의 첫 균열", img: shot.bgImage },
-    { n: "02", title: "연쇄 확산", sub: "구조적 압력과 확산", img: shot.bgImage },
-    { n: "03", title: "구조적 결과", sub: shot.subline?.slice(0, 32) || "제도적 전환과 교훈", img: shot.bgImage },
-  ];
+  const steps = resolveShotPanels(shot, [
+    { tag: "01", title: shot.kicker || "초기 신호", sub: "핵심 단서의 시작", metric: "01", img: shot.bgImage },
+    { tag: "02", title: shot.headline.replace("\n", " ").slice(0, 18), sub: "구조적 전개", metric: "02", img: shot.bgImage },
+    { tag: "03", title: "구조적 결과", sub: shot.subline?.slice(0, 32) || "핵심 결론", metric: "03", img: shot.bgImage },
+  ]).slice(0, 3).map((item, i) => ({
+    n: `0${i + 1}`,
+    title: item.title,
+    sub: item.sub,
+    img: item.img,
+  }));
   return (
     <WhipCamera localFrame={localFrame} dir="left">
       <AbsoluteFill style={{ background: "#F5F1E6", color: "#141414", padding: "94px 96px 186px 96px" }}>

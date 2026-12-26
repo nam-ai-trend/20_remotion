@@ -66,6 +66,14 @@ for (const { src, dst } of EXTRA_ASSET_DIRS) {
   }
 }
 
+// Sync pre-render static validator into templates-payload/pipeline/
+const validatorSrc = path.join(REPO_ROOT, "pipeline", "validate_storyboard.py");
+const validatorDst = path.join(PAYLOAD_ROOT, "pipeline", "validate_storyboard.py");
+if (fs.existsSync(validatorSrc)) {
+  fs.mkdirSync(path.dirname(validatorDst), { recursive: true });
+  fs.copyFileSync(validatorSrc, validatorDst);
+}
+
 // Auto-register synced OFL fonts, CC0/procedural SFX, and style reference assets in ASSET_LICENSE_MANIFEST.json
 const manifestPath = path.join(PKG_ROOT, "ASSET_LICENSE_MANIFEST.json");
 const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));

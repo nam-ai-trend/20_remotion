@@ -111,6 +111,14 @@ export interface FullShotSpec {
     detail: string;
     img: string;
   }>;
+  panels?: Array<{
+    tag?: string;
+    title: string;
+    sub?: string;
+    metric?: string;
+    img?: string;
+    color?: string;
+  }>;
   networkNodes?: Array<{
     id: string;
     label: string;

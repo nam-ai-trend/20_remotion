@@ -379,6 +379,12 @@ function syncCommonSupportAssets(targetDir: string): void {
   if (fs.existsSync(sfxSrc) && !fs.existsSync(sfxDst)) {
     copyDirRecursive(sfxSrc, sfxDst);
   }
+  const validatorSrc = path.join(PAYLOAD_ROOT, "pipeline", "validate_storyboard.py");
+  const validatorDst = path.join(targetDir, "pipeline", "validate_storyboard.py");
+  if (fs.existsSync(validatorSrc) && !fs.existsSync(validatorDst)) {
+    fs.mkdirSync(path.dirname(validatorDst), { recursive: true });
+    fs.copyFileSync(validatorSrc, validatorDst);
+  }
 }
 
 function syncTemplateSupportAssets(targetDir: string, templateId: string): void {

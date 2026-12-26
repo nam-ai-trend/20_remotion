@@ -2,6 +2,7 @@ import React from "react";
 import {
   AbsoluteFill,
   Img,
+  Loop,
   OffthreadVideo,
   interpolate,
   random,
@@ -90,9 +91,9 @@ export const CollageDiorama: React.FC<{ scene: CollageDioramaScene }> = ({ scene
 
   const hasVideo = Boolean(scene.bgVideoSrc);
 
-  // Quantize motion to 12fps for authentic stop-motion paper-craft feel
-  const steppedSec = step12 / 12;
-  const progress = Math.min(1, Math.max(0, steppedSec / Math.max(0.1, scene.durationSec)));
+  // Smooth continuous progress for fallback static stills (no jarring 12fps random shake)
+  const smoothSec = frame / Math.max(1, fps);
+  const progress = Math.min(1, Math.max(0, smoothSec / Math.max(0.1, scene.durationSec)));
 
   const zoomTo = hasVideo ? 1.0 : (scene.zoomTo ?? 1.045);
   const panX = hasVideo ? 0 : (scene.panX ?? 18);
@@ -102,41 +103,44 @@ export const CollageDiorama: React.FC<{ scene: CollageDioramaScene }> = ({ scene
   const tx = interpolate(progress, [0, 1], [-panX * 0.5, panX * 0.5]);
   const ty = interpolate(progress, [0, 1], [-panY * 0.5, panY * 0.5]);
 
-  // Subtle 12fps breathing paper jitter for static images (disabled when bgVideoSrc drives motion)
-  const microR = hasVideo ? 0 : (random(`${scene.id}-br-${step12}`) - 0.5) * 0.45;
-  const microS = hasVideo ? 1 : 1 + (random(`${scene.id}-bs-${step12}`) - 0.5) * 0.004;
-
   // Brief paper-slap pop on scene start
   const enterSpr = spring({
     frame: Math.floor(frame / 2.5) * 2.5,
     fps,
     config: { damping: 16, stiffness: 200, mass: 0.7 },
   });
-  const enterScale = interpolate(enterSpr, [0, 1], [1.04, 1.0]);
+  const enterScale = interpolate(enterSpr, [0, 1], [1.03, 1.0]);
+
+  const videoLoopFrames = Math.max(
+    1,
+    Math.round(((scene.bgVideoDurationSec ?? 7.8) / (scene.bgVideoPlaybackRate ?? 1)) * fps),
+  );
 
   return (
     <AbsoluteFill style={{ backgroundColor: "#14161A", overflow: "hidden" }}>
-      {/* Full-frame Diorama Base (animated stop-motion video or static still) */}
+      {/* Full-frame Diorama Base (animated stop-motion video or smooth static fallback) */}
       <AbsoluteFill
         style={{
-          transform: `translate(${tx}px, ${ty}px) rotate(${microR}deg) scale(${scale * microS * enterScale})`,
+          transform: `translate(${tx}px, ${ty}px) scale(${scale * enterScale})`,
           transformOrigin: "center center",
         }}
       >
         {scene.bgVideoSrc ? (
-          <OffthreadVideo
-            src={staticFile(scene.bgVideoSrc)}
-            muted
-            playbackRate={scene.bgVideoPlaybackRate ?? 1}
-            startFrom={Math.round((scene.bgVideoStartFromSec ?? 0) * fps)}
-            style={{
-              position: "absolute",
-              inset: -8,
-              width: "calc(100% + 16px)",
-              height: "calc(100% + 16px)",
-              objectFit: "cover",
-            }}
-          />
+          <Loop durationInFrames={videoLoopFrames}>
+            <OffthreadVideo
+              src={staticFile(scene.bgVideoSrc)}
+              muted
+              playbackRate={scene.bgVideoPlaybackRate ?? 1}
+              startFrom={Math.round((scene.bgVideoStartFromSec ?? 0) * fps)}
+              style={{
+                position: "absolute",
+                inset: -8,
+                width: "calc(100% + 16px)",
+                height: "calc(100% + 16px)",
+                objectFit: "cover",
+              }}
+            />
+          </Loop>
         ) : (
           <Img
             src={staticFile(scene.bgSrc)}

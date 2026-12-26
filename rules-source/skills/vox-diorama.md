@@ -23,9 +23,11 @@ description: Produce Vox-style animated handcrafted paper-cutout & corrugated ca
    - **상황·은유를 직접 보여주는 풀프레임 16:9 디오라마** + **하단 자막**만으로 내용을 전달한다.
    - 필요할 때만 우측 상단에 빨간 압정으로 꽂힌 **찢어진 메모(`pinNote`) 0~1개**만 허용한다. 모바일 가독성을 위해 메모 제목(`56px`)·키커(`24px`)를 큼직하게 렌더링하므로, `title`은 10자 이내의 짧은 핵심 문구(예: `16% vs 84%`, `원두 가격 비중`)로 작성한다.
    - 오디오는 기본 **무나레이션(`silentNarrative: true`, BGM + 전환/팝 SFX만)** 또는 필요 시 Qwen3-TTS 나레이션 선택.
-5. **실제 스톱모션 모션 (`Flow i2v` + `bgVideoSrc`) — 기본 표준**:
-   - 정지 사진만 줌/흔들림 처리하지 않고, **모든 핵심 씬을 `flow video i2v`로 12fps 핸드크래프트 스톱모션 종이공예 영상(`.mp4`)으로 애니메이션화**해 `bgVideoSrc`에 연결하는 것을 기본 표준으로 삼는다.
-   - `CollageDiorama`는 `bgVideoSrc`가 주어지면 `<OffthreadVideo>`로 영상 자체의 스톱모션 물리(손의 움직임, 저울 기울어짐, 종이 구겨짐, 김·불꽃·시계 바늘 등)를 온전히 살리고 Remotion 쪽 과도한 미세 흔들림/패닝은 자동 비활성화한다. (정지 이미지 `bgSrc`는 포스터/폴백 및 정적 컷용으로 유지)
+5. **전 씬 100% 실제 스톱모션 모션 (`Flow i2v` + `bgVideoSrc`) — 절대 강제 규칙 (HARD RULE)**:
+   - **시간 단축을 이유로 일부 씬만 `i2v` 생성하고 나머지를 정지 사진(`bgSrc`)으로 때우는 행위를 절대 금지한다!**
+   - **모든 `collage_diorama` 씬은 예외 없이 100% `flow video i2v`로 12fps 핸드크래프트 스톱모션 종이공예 영상(`.mp4`)을 생성**해 `bgVideoSrc`에 연결해야 한다.
+   - 렌더 전 반드시 `python3 pipeline/validate_storyboard.py --ts-episode src/data/<ep>.ts`를 실행하며, `bgVideoSrc`가 누락된 `collage_diorama` 씬이 1개라도 있으면 자동 FAIL로 렌더를 차단한다.
+   - `CollageDiorama`는 `bgVideoSrc`를 `<Loop>` + `<OffthreadVideo>`로 재생해 씬이 8초를 넘어도 끊기지 않고 자연스럽게 순환하며, 영상 자체의 스톱모션 물리(손의 움직임, 저울 기울어짐, 종이 구겨짐, 김·불꽃·시계 바늘 등)를 온전히 살린다.
    - 씬 전환은 `PaperLayerStackEntrance`(2D 종이 겹쳐 붙이기 트랜지션)을 사용한다.
    - **평면 벡터 SVG 스티커(`accents`)는 남발 금지** — 실제 수제 종이 질감을 해치지 않도록 꼭 필요할 때만 최소한으로 쓴다.
 

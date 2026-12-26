@@ -431,14 +431,14 @@ export const StageNewsreel: React.FC<{
             }}
           >
             <div style={{ borderBottom: "4px solid #151311", paddingBottom: 8, display: "flex", justifyContent: "space-between", fontFamily: TYPOGRAPHY.mono, fontSize: 17, fontWeight: 800 }}>
-              <span>{shot.newsBanner?.paper || "THE WALL STREET EXTRA"}</span>
-              <span>{shot.newsBanner?.date || "OCT 28–29, 1929"}</span>
+              <span>{shot.newsBanner?.paper || shot.kicker || "SPECIAL DISPATCH"}</span>
+              <span>{shot.newsBanner?.date || shot.sourceNote || "ARCHIVE"}</span>
             </div>
             <div style={{ fontFamily: TYPOGRAPHY.sans, fontSize: 64, fontWeight: 900, lineHeight: 1.04, marginTop: 14, textAlign: "center" }}>
-              {shot.newsBanner?.title || "BLACK MONDAY"}
+              {shot.newsBanner?.title || shot.headline.replace("\n", " ")}
             </div>
             <div style={{ background: "#D52B1E", color: "#F5F0E4", textAlign: "center", padding: "8px 0", fontFamily: TYPOGRAPHY.mono, fontSize: 30, fontWeight: 900, marginTop: 12 }}>
-              {shot.newsBanner?.strip || "DOW DROPS −13% · NEXT DAY −12%"}
+              {shot.newsBanner?.strip || shot.subline || shot.kicker}
             </div>
             <div style={{ marginTop: 16, height: 200, overflow: "hidden", border: "2px solid #151311" }}>
               <ArchivalMedia image={shot.newsBanner?.img || shot.bgImage} style={{ filter: "grayscale(1) contrast(1.45)" }} />

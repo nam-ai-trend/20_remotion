@@ -87,6 +87,7 @@ async function main() {
     assert(fs.existsSync(path.join(tmpDir, ".claude", "commands", "docu-research.md")));
     assert(fs.existsSync(path.join(tmpDir, "ref", "ref_voice.mp3")));
     assert(fs.existsSync(path.join(tmpDir, "public", "sfx", "impact.wav")), "Expected bundled public/sfx/impact.wav");
+    assert(fs.existsSync(path.join(tmpDir, "pipeline", "validate_storyboard.py")), "Expected bundled pipeline/validate_storyboard.py");
     assert(fs.existsSync(path.join(tmpDir, ".studio-manifest.json")));
     assert(fs.existsSync(path.join(tmpDir, "src", "templates", "kinetic-typo", "index.tsx")));
     const pkgJson = JSON.parse(fs.readFileSync(path.join(tmpDir, "package.json"), "utf8"));

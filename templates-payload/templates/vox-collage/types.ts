@@ -135,8 +135,10 @@ export interface CollageDioramaScene {
   durationSec: number;
   /** Full-frame 16:9 handcrafted paper-cutout diorama image (fallback / poster) */
   bgSrc: string;
-  /** Optional 16:9 animated stop-motion video clip (e.g. Flow i2v) replacing static bgSrc */
+  /** 16:9 animated stop-motion video clip (Flow i2v, mandatory for 100% of diorama scenes) */
   bgVideoSrc?: string;
+  /** Optional clip length in seconds for seamless looping when scene > clip (default 7.8) */
+  bgVideoDurationSec?: number;
   /** Optional playback rate for bgVideoSrc (default 1) */
   bgVideoPlaybackRate?: number;
   /** Optional start offset in seconds for bgVideoSrc (default 0) */
