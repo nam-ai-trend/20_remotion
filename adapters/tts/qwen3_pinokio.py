@@ -62,6 +62,7 @@ class Qwen3PinokioProvider(TTSProvider):
 
     def __init__(self, base_url: Optional[str] = None) -> None:
         self.base_url = (base_url or os.environ.get("QWEN3_TTS_URL") or "http://127.0.0.1:7860").rstrip("/")
+        self._last_loaded_model: Optional[str] = None
 
     def _get_gradio_info(self, timeout: int = 5) -> Optional[Dict[str, Any]]:
         for suffix in ("/gradio_api/info", "/info"):
@@ -207,8 +208,9 @@ class Qwen3PinokioProvider(TTSProvider):
         language = kwargs.get("language", "Korean")
         seed = int(kwargs.get("seed", 42))
 
-        if single_model_only:
+        if single_model_only and self._last_loaded_model != model_key:
             self.unload_all_models()
+            self._last_loaded_model = model_key
 
         model_type, model_size, _ = QWEN3_MODELS[model_key]
 
@@ -221,7 +223,8 @@ class Qwen3PinokioProvider(TTSProvider):
                 res = self._call_gradio("generate_voice_design", [text, language, voice_desc, seed])
             elif model_type == "Base":
                 ref_audio = kwargs.get("ref_audio")
-                ref_text = kwargs.get("ref_text", "")
+                ref_text = (kwargs.get("ref_text") or "").strip()
+                use_x_vector_only = bool(kwargs.get("use_x_vector_only", not bool(ref_text)))
                 if not ref_audio or not Path(ref_audio).exists():
                     raise FileNotFoundError(f"Reference audio not found: {ref_audio}")
                 remote_path = self._upload_file(str(ref_audio))
@@ -232,7 +235,7 @@ class Qwen3PinokioProvider(TTSProvider):
                         ref_text,
                         text,
                         language,
-                        False,
+                        use_x_vector_only,
                         model_size,
                         200,
                         0.0,

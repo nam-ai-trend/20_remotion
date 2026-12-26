@@ -88,10 +88,39 @@ def test_adapter_guardrails() -> None:
     except RuntimeError as exc:
         assert DiagnosticCode.TERMS_ACK_REQUIRED.value in str(exc)
 
+    # Qwen3 Base clone: empty ref_text must auto-enable use_x_vector_only=True
+    captured_calls = []
+    with tempfile.TemporaryDirectory() as tmp:
+        fake_ref = Path(tmp) / "ref.mp3"
+        fake_ref.write_bytes(b"ID3")
+        fake_out = Path(tmp) / "out.wav"
+        fake_src = Path(tmp) / "src.wav"
+        fake_src.write_bytes(b"RIFF1234")
+
+        def fake_call(endpoint, data, timeout=300):
+            captured_calls.append((endpoint, data))
+            if endpoint == "generate_voice_clone":
+                return [{"path": str(fake_src)}]
+            return []
+
+        qwen._upload_file = lambda p: "/tmp/uploaded.mp3"  # type: ignore[method-assign]
+        qwen._call_gradio = fake_call  # type: ignore[method-assign]
+
+        qwen.synthesize("테스트 문장", str(fake_out), model_key="base-0.6b", ref_audio=str(fake_ref))
+        clone_calls = [d for ep, d in captured_calls if ep == "generate_voice_clone"]
+        assert clone_calls[-1][4] is True, f"Expected use_x_vector_only=True when ref_text is empty, got {clone_calls[-1][4]}"
+
+        qwen.synthesize("테스트 문장", str(fake_out), model_key="base-0.6b", ref_audio=str(fake_ref), ref_text="레퍼런스 텍스트")
+        clone_calls = [d for ep, d in captured_calls if ep == "generate_voice_clone"]
+        assert clone_calls[-1][4] is False, f"Expected use_x_vector_only=False when ref_text is set, got {clone_calls[-1][4]}"
+
+        unload_calls = [ep for ep, _ in captured_calls if ep == "unload_all_models"]
+        assert len(unload_calls) == 1, f"Expected single unload_all_models for repeated same model_key, got {len(unload_calls)}"
+
     # BYOA audio & asset fallbacks always available
     assert BYOAAudioProvider().check_status().available is True
     assert BYOAAssetProvider().check_status().available is True
-    print("[PASS] 5. Adapter guardrails verified (low-RAM code, Edge-TTS terms gate, BYOA fallbacks)")
+    print("[PASS] 5. Adapter guardrails verified (low-RAM, x-vector auto-fallback, Edge-TTS gate, BYOA)")
 
 
 def main() -> None:
