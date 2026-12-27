@@ -25,3 +25,7 @@
 - `#07` `ambient-loop`: 심리스 앰비언트 실루엣 & 파티클 루프
 - `#00` 10~15분 롱폼 다큐멘터리 파이프라인 (5단계 스킬: `docu-research` → `docu-script` → `docu-voice-gate` → `docu-storyboard-assets` → `docu-render-qa`)
 
+## 전 템플릿 공통 롱폼·다큐 자동 라우팅 규칙
+- 사용자가 **`#01`~`#07` 중 어떤 템플릿으로든 5~15분 롱폼·다큐멘터리**를 요청하면, 템플릿 전용 스킬로 바로 건너뛰지 말고 반드시 **Stage 1 `docu-research`(주제 확정 → Channel Blueprint → NotebookLM MCP `deep` 딥리서치) → Stage 2 `docu-script`(8-Pass 롱폼 대본) → Stage 3 `docu-voice-gate`(Voice-First TTS·자막) → Stage 4 해당 템플릿 전용 스킬(`cartoon-comic`, `vox-diorama`, `map-atlas` 등) → Stage 5 `docu-render-qa`** 순서로 자동 진행한다.
+- **복수 템플릿 하이브리드 조합** (예: `#01` + `#02` 10분 다큐): 한 샷에 서로 다른 스타일을 섞지 않고 **챕터(Scene) 단위로 분리 조합**한다(역사 인물·갈등·사건 챕터 = `#01`, 경제 구조·수치·돈의 흐름 챕터 = `#02`).
+
