@@ -157,6 +157,44 @@ def check_unique_assets_ts(ts_path: Path, reusable: Set[str] = DEFAULT_REUSABLE_
     return errs
 
 
+def check_comic_puppets_ts(ts_path: Path) -> List[str]:
+    """Enforce mandatory Flow CLI wool-felt PNG parts on #01 cartoon-explainer actors (NO empty parts: {})."""
+    text = ts_path.read_text(encoding="utf-8")
+    if "ComicHistoryEpisodeInput" not in text and "comic_map_panel" not in text and "PuppetActorSpec" not in text:
+        return []
+    errs: List[str] = []
+    # Walk each `parts: { ... }` block with brace depth counting (handles `${VAR}` template literals safely)
+    for m in re.finditer(r'\bparts\s*:\s*\{', text):
+        start = m.end() - 1
+        lineno = text.count("\n", 0, m.start()) + 1
+        depth = 0
+        end = start
+        for i in range(start, len(text)):
+            ch = text[i]
+            if ch == "{":
+                depth += 1
+            elif ch == "}":
+                depth -= 1
+                if depth == 0:
+                    end = i
+                    break
+        body = text[start + 1 : end].strip()
+        if not body:
+            errs.append(
+                f"[missing-puppet-parts] Line {lineno}: `parts: {{}}` procedural geometric fallback is FORBIDDEN for #01 cartoon-explainer. "
+                "Generate 4x2 wool-felt cardstock PNG parts via `python3 pipeline/comic_puppet_gen.py`."
+            )
+            continue
+        has_head = bool(re.search(r'\bheadNeutral\s*:\s*(?:`[^`]+`|"[^"]+"|\'[^\']+\')', body))
+        has_torso = bool(re.search(r'\btorso\s*:\s*(?:`[^`]+`|"[^"]+"|\'[^\']+\')', body))
+        if not has_head or not has_torso:
+            errs.append(
+                f"[incomplete-puppet-parts] Line {lineno}: actor `parts` must define non-empty `headNeutral` and `torso` PNG paths "
+                "(no procedural shape fallback)."
+            )
+    return errs
+
+
 def check_diorama_craft_ts(ts_path: Path) -> List[str]:
     """Warn if a pure-code collage_diorama scene lacks 3D craft motion or Hero Scale sizing."""
     text = ts_path.read_text(encoding="utf-8")
@@ -269,6 +307,7 @@ def main() -> None:
     if args.ts_episode:
         ts_path = Path(args.ts_episode)
         errors.extend(check_unique_assets_ts(ts_path))
+        errors.extend(check_comic_puppets_ts(ts_path))
         warnings.extend(check_diorama_craft_ts(ts_path))
         if args.require_i2v:
             errors.extend(check_diorama_videos_ts(ts_path))

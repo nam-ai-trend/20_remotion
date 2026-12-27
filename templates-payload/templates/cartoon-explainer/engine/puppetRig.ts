@@ -1,6 +1,24 @@
 import { COMIC_PALETTE } from "../theme";
-import type { PuppetActionKeyframe, PuppetActorSpec, PuppetExpression, Vec2 } from "../types";
-import { clamp, lerp, solveTwoBoneIK, springOvershoot } from "./math";
+import type {
+  MotionEasing,
+  PuppetActionKeyframe,
+  PuppetActorSpec,
+  PuppetExpression,
+  PuppetPoseKeyframe,
+  Vec2,
+} from "../types";
+import { clamp, easeInOutCubic, lerp, solveTwoBoneIK, springOvershoot } from "./math";
+
+const applyEasing = (u: number, easing?: MotionEasing): number => {
+  const c = clamp(u);
+  if (easing === "linear") return c;
+  if (easing === "spring") return springOvershoot(c, 5.5, 11);
+  if (easing === "snap") return c < 0.2 ? 0 : Math.min(1, Math.pow((c - 0.2) / 0.8, 0.35));
+  return easeInOutCubic(c);
+};
+
+export type BackArmPose = "waist" | "hip" | "cross" | "raise" | "spread" | "march";
+export type FrontArmPose = "idle" | "hip" | "cross" | "point" | "raise" | "spread" | "bow" | "march";
 
 export interface EvaluatedPuppetState {
   pos: Vec2;
@@ -14,6 +32,10 @@ export interface EvaluatedPuppetState {
   leftLegAngle: number;
   rightLegAngle: number;
   ikTarget: Vec2 | null;
+  backIkTarget: Vec2 | null;
+  backArmPose: BackArmPose;
+  frontArmPose: FrontArmPose;
+  armSwingPhase: number;
   smearArc: boolean;
   steamProgress: number; // >0 draws 2 paper clouds of steam
   carryPatchColor?: string;
@@ -28,13 +50,16 @@ export const evaluatePuppetState = (
   actions: PuppetActionKeyframe[] | undefined,
   tTwos: number,
   panelW: number,
-  panelH: number
+  panelH: number,
+  poseKeyframes?: PuppetPoseKeyframe[]
 ): EvaluatedPuppetState => {
+  // Subtle alive 12fps idle breathing & head bob so actors never look frozen
+  const breath = Math.sin(tTwos * 2.6 + actor.homePos.x * 9.0);
   const state: EvaluatedPuppetState = {
     pos: { x: actor.homePos.x * panelW, y: actor.homePos.y * panelH },
-    squatY: 0,
-    bodyLean: 0,
-    headAngle: Math.sin(tTwos * 2.2) * 0.03,
+    squatY: breath * 2.2,
+    bodyLean: Math.sin(tTwos * 1.4 + actor.homePos.x * 5.0) * 0.018,
+    headAngle: Math.sin(tTwos * 2.2 + actor.homePos.y * 7.0) * 0.042,
     headPopScale: 1,
     expression: "neutral",
     hatOffset: { x: 0, y: 0 },
@@ -42,11 +67,93 @@ export const evaluatePuppetState = (
     leftLegAngle: 0,
     rightLegAngle: 0,
     ikTarget: null,
+    backIkTarget: null,
+    backArmPose: "waist",
+    frontArmPose: "idle",
+    armSwingPhase: tTwos,
     smearArc: false,
     steamProgress: 0,
     carryPatchColor: undefined,
     bodyFallAngle: 0,
   };
+
+  // Freeform storyboard-authored pose keyframes take priority when provided
+  if (poseKeyframes && poseKeyframes.length > 0) {
+    const sorted = [...poseKeyframes].sort((a, b) => a.t - b.t);
+    const applySingle = (kf: PuppetPoseKeyframe, prevExpr?: PuppetExpression) => {
+      if (kf.pos) state.pos = { x: kf.pos.x * panelW, y: kf.pos.y * panelH };
+      if (kf.bodyLean !== undefined) state.bodyLean = kf.bodyLean;
+      if (kf.headAngle !== undefined) state.headAngle = kf.headAngle;
+      if (kf.squatY !== undefined) state.squatY = kf.squatY;
+      if (kf.leftLegAngle !== undefined) state.leftLegAngle = kf.leftLegAngle;
+      if (kf.rightLegAngle !== undefined) state.rightLegAngle = kf.rightLegAngle;
+      if (kf.frontHand) state.ikTarget = { x: kf.frontHand.x * panelW, y: kf.frontHand.y * panelH };
+      if (kf.backHand) state.backIkTarget = { x: kf.backHand.x * panelW, y: kf.backHand.y * panelH };
+      if (kf.hatOffset) state.hatOffset = { ...kf.hatOffset };
+      if (kf.hatAngle !== undefined) state.hatAngle = kf.hatAngle;
+      if (kf.bodyFallAngle !== undefined) state.bodyFallAngle = kf.bodyFallAngle;
+      if (kf.carryPatchColor !== undefined) state.carryPatchColor = kf.carryPatchColor;
+      if (kf.expression) {
+        state.expression = kf.expression;
+        if (prevExpr && kf.expression !== prevExpr && Math.abs(tTwos - kf.t) < 0.18) {
+          state.headPopScale = 1.09;
+        }
+      }
+    };
+
+    if (tTwos <= sorted[0].t) {
+      applySingle(sorted[0]);
+    } else if (tTwos >= sorted[sorted.length - 1].t) {
+      applySingle(sorted[sorted.length - 1]);
+    } else {
+      for (let i = 0; i < sorted.length - 1; i++) {
+        const a = sorted[i];
+        const b = sorted[i + 1];
+        if (tTwos >= a.t && tTwos <= b.t) {
+          const rawU = clamp((tTwos - a.t) / Math.max(0.001, b.t - a.t));
+          const u = applyEasing(rawU, b.easing ?? "smooth");
+          const aPos = a.pos ? { x: a.pos.x * panelW, y: a.pos.y * panelH } : state.pos;
+          const bPos = b.pos ? { x: b.pos.x * panelW, y: b.pos.y * panelH } : aPos;
+          state.pos = { x: lerp(aPos.x, bPos.x, u), y: lerp(aPos.y, bPos.y, u) };
+          state.bodyLean = lerp(a.bodyLean ?? 0, b.bodyLean ?? a.bodyLean ?? 0, u);
+          state.headAngle = lerp(a.headAngle ?? 0, b.headAngle ?? a.headAngle ?? 0, u);
+          state.squatY = lerp(a.squatY ?? 0, b.squatY ?? a.squatY ?? 0, u);
+          state.leftLegAngle = lerp(a.leftLegAngle ?? 0, b.leftLegAngle ?? a.leftLegAngle ?? 0, u);
+          state.rightLegAngle = lerp(a.rightLegAngle ?? 0, b.rightLegAngle ?? a.rightLegAngle ?? 0, u);
+          state.hatOffset = {
+            x: lerp(a.hatOffset?.x ?? 0, b.hatOffset?.x ?? a.hatOffset?.x ?? 0, u),
+            y: lerp(a.hatOffset?.y ?? 0, b.hatOffset?.y ?? a.hatOffset?.y ?? 0, u),
+          };
+          state.hatAngle = lerp(a.hatAngle ?? 0, b.hatAngle ?? a.hatAngle ?? 0, u);
+          state.bodyFallAngle = lerp(a.bodyFallAngle ?? 0, b.bodyFallAngle ?? a.bodyFallAngle ?? 0, u);
+          if (a.frontHand || b.frontHand) {
+            const ah = a.frontHand ?? b.frontHand!;
+            const bh = b.frontHand ?? a.frontHand!;
+            state.ikTarget = {
+              x: lerp(ah.x, bh.x, u) * panelW,
+              y: lerp(ah.y, bh.y, u) * panelH,
+            };
+          }
+          if (a.backHand || b.backHand) {
+            const ah = a.backHand ?? b.backHand!;
+            const bh = b.backHand ?? a.backHand!;
+            state.backIkTarget = {
+              x: lerp(ah.x, bh.x, u) * panelW,
+              y: lerp(ah.y, bh.y, u) * panelH,
+            };
+          }
+          const activeExpr = rawU >= 0.5 ? b.expression ?? a.expression : a.expression;
+          if (activeExpr) state.expression = activeExpr;
+          if (b.expression && a.expression && b.expression !== a.expression && Math.abs(tTwos - b.t) < 0.18) {
+            state.headPopScale = 1.09;
+          }
+          state.carryPatchColor = rawU >= 0.5 ? b.carryPatchColor ?? a.carryPatchColor : a.carryPatchColor;
+          break;
+        }
+      }
+    }
+    if (!actions || actions.length === 0) return state;
+  }
 
   if (!actions || actions.length === 0) return state;
 
@@ -220,6 +327,110 @@ export const evaluatePuppetState = (
           : { x: state.pos.x + actor.facing * 82, y: state.pos.y - 78 };
         break;
       }
+
+      case "hands_on_hips": {
+        // Confident akimbo stance (matched to comic-history.mp4 France general)
+        state.backArmPose = "hip";
+        state.frontArmPose = "hip";
+        state.bodyLean = Math.sin(u * Math.PI * 3) * 0.05;
+        state.headAngle = -actor.facing * 0.06 + Math.sin(u * Math.PI * 4) * 0.04;
+        state.squatY = Math.abs(Math.sin(u * Math.PI * 3)) * 5;
+        break;
+      }
+
+      case "cross_arms": {
+        // Defiant crossed arms + huffing breath (matched to comic-history.mp4 Prussia general)
+        state.backArmPose = "cross";
+        state.frontArmPose = "cross";
+        state.bodyLean = -actor.facing * 0.05;
+        state.squatY = Math.sin(u * Math.PI * 6) * 4;
+        state.headAngle = Math.sin(u * Math.PI * 6) * 0.05;
+        break;
+      }
+
+      case "point_declare": {
+        // Dramatic arm thrust outward to point/declare
+        const pop = springOvershoot(clamp(u / 0.25), 6, 11);
+        state.backArmPose = "hip";
+        state.frontArmPose = "point";
+        state.bodyLean = actor.facing * 0.14 * pop;
+        state.headAngle = actor.facing * 0.06 * pop;
+        state.ikTarget = act.ikTarget
+          ? { x: act.ikTarget.x * panelW, y: act.ikTarget.y * panelH }
+          : { x: state.pos.x + actor.facing * 150, y: state.pos.y - 165 };
+        break;
+      }
+
+      case "cheer_wave": {
+        // Both arms raised high waving in triumph
+        state.backArmPose = "raise";
+        state.frontArmPose = "raise";
+        state.armSwingPhase = tTwos * 8.0;
+        const bounce = Math.abs(Math.sin(u * Math.PI * 4));
+        state.squatY = -bounce * 18;
+        state.leftLegAngle = Math.sin(u * Math.PI * 4) * 0.22;
+        state.rightLegAngle = -state.leftLegAngle;
+        state.headAngle = Math.sin(u * Math.PI * 4) * 0.09;
+        break;
+      }
+
+      case "shake_head": {
+        // Rapid head shake in refusal / disbelief + open palms
+        state.backArmPose = "spread";
+        state.frontArmPose = "spread";
+        state.headAngle = Math.sin(u * Math.PI * 6) * 0.24;
+        state.bodyLean = Math.sin(u * Math.PI * 3) * 0.06;
+        break;
+      }
+
+      case "shock_recoil": {
+        // Lean back in shock, arms flung wide, hat jumps
+        const peak = Math.sin(clamp(u / 0.75) * Math.PI);
+        state.backArmPose = "spread";
+        state.frontArmPose = "spread";
+        state.bodyLean = -actor.facing * 0.24 * peak;
+        state.headPopScale = 1 + 0.12 * peak;
+        state.hatOffset = { x: -actor.facing * 24 * peak, y: -74 * peak };
+        state.hatAngle = -actor.facing * 0.55 * peak;
+        state.squatY = 10 * peak;
+        break;
+      }
+
+      case "walk_march": {
+        // Crisp 12fps paper-puppet march from fromPos to toPos
+        const from = act.fromPos
+          ? { x: act.fromPos.x * panelW, y: act.fromPos.y * panelH }
+          : state.pos;
+        const to = act.toPos
+          ? { x: act.toPos.x * panelW, y: act.toPos.y * panelH }
+          : state.pos;
+        const steps = Math.max(3, Math.round(dur * 3.2));
+        const stride = Math.sin(u * steps * Math.PI * 2);
+        state.pos = {
+          x: lerp(from.x, to.x, clamp(u)),
+          y: lerp(from.y, to.y, clamp(u)) - Math.abs(stride) * 14,
+        };
+        state.leftLegAngle = stride * 0.48;
+        state.rightLegAngle = -stride * 0.48;
+        state.backArmPose = "march";
+        state.frontArmPose = "march";
+        state.armSwingPhase = stride;
+        state.bodyLean = actor.facing * 0.08;
+        break;
+      }
+
+      case "bow_present": {
+        // Respectful lean forward offering a document / treaty
+        const bend = Math.sin(clamp(u) * Math.PI);
+        state.bodyLean = actor.facing * 0.26 * bend;
+        state.headAngle = actor.facing * 0.15 * bend;
+        state.frontArmPose = "bow";
+        state.ikTarget = {
+          x: state.pos.x + actor.facing * 120,
+          y: state.pos.y - 95,
+        };
+        break;
+      }
     }
   }
 
@@ -309,13 +520,19 @@ const drawCardstockLimb = (
  * Assembles Flow CLI extracted lineless cardstock parts (head expressions, detachable hat,
  * armless torso, upper arm, forearm+hand, leg+boot) on brass split-pin FK/IK joints.
  */
+/**
+ * Base Hero Scale multiplier matched to `comic-history.mp4` reference:
+ * Ensures main characters fill ~60-72% of panel height rather than floating tiny.
+ */
+const BASE_PUPPET_SCALE = 1.42;
+
 export const drawPaperPuppet = (
   ctx: CanvasRenderingContext2D,
   actor: PuppetActorSpec,
   state: EvaluatedPuppetState,
   images: Record<string, HTMLImageElement>
 ): Vec2 => {
-  const s = actor.scale ?? 1.0;
+  const s = (actor.scale ?? 1.0) * BASE_PUPPET_SCALE;
   const f = actor.facing;
 
   const upperArmImg = actor.parts.upperArm ? images[actor.parts.upperArm] : undefined;
@@ -384,10 +601,36 @@ export const drawPaperPuppet = (
   ctx.rotate(state.bodyLean);
   ctx.translate(0, -hipY);
 
-  // 2. Back Arm (2-segment cardstock arm bent naturally at waist)
+  // 2. Back Arm (supports freeform 2-bone IK via backIkTarget OR preset backArmPose)
   const backShoulder: Vec2 = { x: -f * 32 * s, y: shoulderY + 6 * s };
-  const backElbow: Vec2 = { x: -f * 50 * s, y: shoulderY + 34 * s };
-  const backWrist: Vec2 = { x: -f * 34 * s, y: shoulderY + 62 * s };
+  let backElbow: Vec2 = { x: -f * 50 * s, y: shoulderY + 34 * s };
+  let backWrist: Vec2 = { x: -f * 34 * s, y: shoulderY + 62 * s };
+  if (state.backIkTarget) {
+    const localBack: Vec2 = {
+      x: state.backIkTarget.x - state.pos.x,
+      y: state.backIkTarget.y - state.pos.y - state.squatY * s,
+    };
+    const solved = solveTwoBoneIK(backShoulder, localBack, 42 * s, 40 * s, f as 1 | -1);
+    backElbow = solved.elbow;
+    backWrist = solved.wrist;
+  } else if (state.backArmPose === "hip") {
+    backElbow = { x: -f * 64 * s, y: shoulderY + 26 * s };
+    backWrist = { x: -f * 32 * s, y: shoulderY + 54 * s };
+  } else if (state.backArmPose === "cross") {
+    backElbow = { x: -f * 46 * s, y: shoulderY + 32 * s };
+    backWrist = { x: f * 10 * s, y: shoulderY + 38 * s };
+  } else if (state.backArmPose === "raise") {
+    const wave = Math.sin(state.armSwingPhase) * 14 * s;
+    backElbow = { x: -f * 56 * s, y: shoulderY - 22 * s };
+    backWrist = { x: -f * 64 * s + wave, y: shoulderY - 64 * s };
+  } else if (state.backArmPose === "spread") {
+    backElbow = { x: -f * 62 * s, y: shoulderY + 14 * s };
+    backWrist = { x: -f * 84 * s, y: shoulderY - 8 * s };
+  } else if (state.backArmPose === "march") {
+    const sw = state.armSwingPhase * 28 * s;
+    backElbow = { x: -f * 38 * s - sw * 0.5, y: shoulderY + 34 * s };
+    backWrist = { x: -f * 26 * s - sw, y: shoulderY + 60 * s };
+  }
   drawCardstockLimb(ctx, backShoulder, backElbow, 19 * s, actor.coatColor, upperArmImg, -f);
   drawCardstockLimb(ctx, backElbow, backWrist, 18 * s, actor.coatColor, forearmImg, -f, 10 * s);
   if (!forearmImg || !forearmImg.complete || forearmImg.naturalWidth === 0) {
@@ -487,12 +730,27 @@ export const drawPaperPuppet = (
 
   // 6. Front Arm with Two-Bone Inverse Kinematics (IK) + Cardstock Segments + Brass Pins
   const frontShoulder: Vec2 = { x: f * 32 * s, y: shoulderY + 6 * s };
+  let defaultFrontTarget: Vec2 = { x: f * 36 * s, y: shoulderY + 62 * s };
+  if (state.frontArmPose === "hip") {
+    defaultFrontTarget = { x: f * 28 * s, y: shoulderY + 54 * s };
+  } else if (state.frontArmPose === "cross") {
+    defaultFrontTarget = { x: -f * 16 * s, y: shoulderY + 36 * s };
+  } else if (state.frontArmPose === "raise") {
+    const wave = Math.sin(state.armSwingPhase + 0.8) * 14 * s;
+    defaultFrontTarget = { x: f * 62 * s + wave, y: shoulderY - 66 * s };
+  } else if (state.frontArmPose === "spread") {
+    defaultFrontTarget = { x: f * 84 * s, y: shoulderY - 6 * s };
+  } else if (state.frontArmPose === "march") {
+    const sw = state.armSwingPhase * 28 * s;
+    defaultFrontTarget = { x: f * 30 * s + sw, y: shoulderY + 58 * s };
+  }
+
   const localTarget: Vec2 = state.ikTarget
     ? {
         x: state.ikTarget.x - state.pos.x,
         y: state.ikTarget.y - state.pos.y - state.squatY * s,
       }
-    : { x: f * 32 * s, y: shoulderY + 62 * s };
+    : defaultFrontTarget;
 
   // In Canvas 2D (+Y down), bendDir = -f bends the elbow OUTWARD away from the torso
   const { elbow, wrist } = solveTwoBoneIK(frontShoulder, localTarget, 42 * s, 40 * s, (-f) as 1 | -1);

@@ -87,7 +87,9 @@ async function main() {
     assert(fs.existsSync(path.join(tmpDir, ".claude", "commands", "docu-research.md")));
     assert(fs.existsSync(path.join(tmpDir, "ref", "ref_voice.mp3")));
     assert(fs.existsSync(path.join(tmpDir, "public", "sfx", "impact.wav")), "Expected bundled public/sfx/impact.wav");
+    assert(fs.existsSync(path.join(tmpDir, "public", "bgm", "ambient_pad_cc0.mp3")), "Expected bundled public/bgm/ambient_pad_cc0.mp3");
     assert(fs.existsSync(path.join(tmpDir, "pipeline", "validate_storyboard.py")), "Expected bundled pipeline/validate_storyboard.py");
+    assert(fs.existsSync(path.join(tmpDir, "pipeline", "bgm_gen.py")), "Expected bundled pipeline/bgm_gen.py");
     assert(fs.existsSync(path.join(tmpDir, ".studio-manifest.json")));
     assert(fs.existsSync(path.join(tmpDir, "src", "templates", "kinetic-typo", "index.tsx")));
     const pkgJson = JSON.parse(fs.readFileSync(path.join(tmpDir, "package.json"), "utf8"));
@@ -119,6 +121,16 @@ async function main() {
       fs.existsSync(path.join(tmpDir, "public", "shared", "vox-assets", "backgrounds", "paper_cream.jpg")),
       "Expected vox-assets paper_cream.jpg",
     );
+
+    // Verify map-atlas bundles pipeline/map_atlas_prep.py on add_template
+    const addMap = parseToolJson(
+      await client.callTool({ name: "add_template", arguments: { targetDir: tmpDir, id: "map-atlas" } }),
+    );
+    assert.equal(addMap.ok, true);
+    assert(
+      fs.existsSync(path.join(tmpDir, "pipeline", "map_atlas_prep.py")),
+      "Expected bundled pipeline/map_atlas_prep.py on add_template(map-atlas)",
+    );
     assert(fs.existsSync(path.join(tmpDir, "pipeline", "vox_asset_lib.py")), "Expected pipeline/vox_asset_lib.py");
 
     const addComic = parseToolJson(
@@ -126,12 +138,14 @@ async function main() {
     );
     assert.equal(addComic.ok, true);
     assert(fs.existsSync(path.join(tmpDir, "ref", "comic-history", "wool_felt_texture_ref.jpg")), "Expected comic-history wool_felt_texture_ref.jpg");
+    assert(fs.existsSync(path.join(tmpDir, "pipeline", "comic_puppet_gen.py")), "Expected bundled pipeline/comic_puppet_gen.py");
 
     const addDocu = parseToolJson(
       await client.callTool({ name: "add_template", arguments: { targetDir: tmpDir, id: "longform-docu" } }),
     );
     assert.equal(addDocu.ok, true);
     assert(fs.existsSync(path.join(tmpDir, "src", "templates", "longform-docu", "index.tsx")), "Expected longform-docu index.tsx");
+    assert(fs.existsSync(path.join(tmpDir, "pipeline", "pd_media_fetch.py")), "Expected bundled pipeline/pd_media_fetch.py");
     const manifestAfterDocu = JSON.parse(fs.readFileSync(path.join(tmpDir, ".studio-manifest.json"), "utf8"));
     assert(Object.keys(manifestAfterDocu.templates["longform-docu"].files).length >= 10, "Expected longform-docu files tracked in manifest");
 

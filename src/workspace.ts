@@ -379,11 +379,26 @@ function syncCommonSupportAssets(targetDir: string): void {
   if (fs.existsSync(sfxSrc) && !fs.existsSync(sfxDst)) {
     copyDirRecursive(sfxSrc, sfxDst);
   }
+  const bgmSrc = path.join(PAYLOAD_ROOT, "public", "bgm");
+  const bgmDst = path.join(targetDir, "public", "bgm");
+  if (fs.existsSync(bgmSrc) && !fs.existsSync(bgmDst)) {
+    copyDirRecursive(bgmSrc, bgmDst);
+  }
   const validatorSrc = path.join(PAYLOAD_ROOT, "pipeline", "validate_storyboard.py");
   const validatorDst = path.join(targetDir, "pipeline", "validate_storyboard.py");
   if (fs.existsSync(validatorSrc) && !fs.existsSync(validatorDst)) {
     fs.mkdirSync(path.dirname(validatorDst), { recursive: true });
     fs.copyFileSync(validatorSrc, validatorDst);
+  }
+  copyPipelineScriptIfMissing(targetDir, "bgm_gen.py");
+}
+
+function copyPipelineScriptIfMissing(targetDir: string, scriptName: string): void {
+  const src = path.join(PAYLOAD_ROOT, "pipeline", scriptName);
+  const dst = path.join(targetDir, "pipeline", scriptName);
+  if (fs.existsSync(src) && !fs.existsSync(dst)) {
+    fs.mkdirSync(path.dirname(dst), { recursive: true });
+    fs.copyFileSync(src, dst);
   }
 }
 
@@ -399,18 +414,20 @@ function syncTemplateSupportAssets(targetDir: string, templateId: string): void 
     if (fs.existsSync(sharedSrc) && !fs.existsSync(sharedDst)) {
       copyDirRecursive(sharedSrc, sharedDst);
     }
-    const slicerSrc = path.join(PAYLOAD_ROOT, "pipeline", "vox_asset_lib.py");
-    const slicerDst = path.join(targetDir, "pipeline", "vox_asset_lib.py");
-    if (fs.existsSync(slicerSrc) && !fs.existsSync(slicerDst)) {
-      fs.mkdirSync(path.dirname(slicerDst), { recursive: true });
-      fs.copyFileSync(slicerSrc, slicerDst);
-    }
+    copyPipelineScriptIfMissing(targetDir, "vox_asset_lib.py");
   } else if (templateId === "cartoon-explainer") {
     const refSrc = path.join(PAYLOAD_ROOT, "ref", "comic-history");
     const refDst = path.join(targetDir, "ref", "comic-history");
     if (fs.existsSync(refSrc) && !fs.existsSync(refDst)) {
       copyDirRecursive(refSrc, refDst);
     }
+    copyPipelineScriptIfMissing(targetDir, "comic_puppet_gen.py");
+  } else if (templateId === "map-atlas") {
+    copyPipelineScriptIfMissing(targetDir, "map_atlas_prep.py");
+  } else if (templateId === "longform-docu") {
+    copyPipelineScriptIfMissing(targetDir, "pd_media_fetch.py");
+    copyPipelineScriptIfMissing(targetDir, "watch_inspect.py");
+    copyPipelineScriptIfMissing(targetDir, "final_qa.py");
   }
 }
 

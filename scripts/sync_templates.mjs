@@ -53,12 +53,13 @@ for (const id of TEMPLATE_IDS) {
 fs.rmSync(path.join(PAYLOAD_ROOT, "public", "fonts"), { recursive: true, force: true });
 copyDir(path.join(REPO_ROOT, "public", "fonts"), path.join(PAYLOAD_ROOT, "public", "fonts"));
 
-// Sync shared SFX, shared textures/cutouts, and template style reference packs
+// Sync shared SFX, bundled CC0 BGM, shared textures/cutouts, and template style reference packs
 const EXTRA_ASSET_DIRS = [
   { src: path.join(REPO_ROOT, "public", "sfx"), dst: path.join(PAYLOAD_ROOT, "public", "sfx") },
+  { src: path.join(REPO_ROOT, "public", "bgm"), dst: path.join(PAYLOAD_ROOT, "public", "bgm") },
   { src: path.join(REPO_ROOT, "public", "shared", "vox-assets"), dst: path.join(PAYLOAD_ROOT, "public", "shared", "vox-assets") },
   { src: path.join(REPO_ROOT, "ref", "vox-diorama"), dst: path.join(PAYLOAD_ROOT, "ref", "vox-diorama"), exclude: new Set(["rea_analysis"]) },
-  { src: path.join(REPO_ROOT, "ref", "comic-history"), dst: path.join(PAYLOAD_ROOT, "ref", "comic-history") },
+  { src: path.join(REPO_ROOT, "ref", "comic-history"), dst: path.join(PAYLOAD_ROOT, "ref", "comic-history"), exclude: new Set(["rea_analysis", "comic-history.mp4"]) },
 ];
 for (const { src, dst, exclude } of EXTRA_ASSET_DIRS) {
   if (fs.existsSync(src)) {
@@ -67,8 +68,18 @@ for (const { src, dst, exclude } of EXTRA_ASSET_DIRS) {
   }
 }
 
-// Sync pre-render static validator & Vox asset slicer into templates-payload/pipeline/
-for (const scriptName of ["validate_storyboard.py", "vox_asset_lib.py"]) {
+// Sync pre-render validators & template-specific pipeline scripts into templates-payload/pipeline/
+const PIPELINE_SCRIPTS = [
+  "validate_storyboard.py",
+  "bgm_gen.py",
+  "vox_asset_lib.py",
+  "map_atlas_prep.py",
+  "comic_puppet_gen.py",
+  "pd_media_fetch.py",
+  "watch_inspect.py",
+  "final_qa.py",
+];
+for (const scriptName of PIPELINE_SCRIPTS) {
   const scriptSrc = path.join(REPO_ROOT, "pipeline", scriptName);
   const scriptDst = path.join(PAYLOAD_ROOT, "pipeline", scriptName);
   if (fs.existsSync(scriptSrc)) {
@@ -131,6 +142,12 @@ const sfxCount = registerDir(path.join(PAYLOAD_ROOT, "public", "sfx"), {
   commercialUseAllowed: true,
   redistributable: true,
 });
+const bgmCount = registerDir(path.join(PAYLOAD_ROOT, "public", "bgm"), {
+  source: "Namdareun AI procedural / CC0 studio ambient BGM library",
+  license: "CC0 1.0 Universal",
+  commercialUseAllowed: true,
+  redistributable: true,
+});
 const sharedCount = registerDir(path.join(PAYLOAD_ROOT, "public", "shared"), {
   source: "Namdareun AI original paper textures (vox-diorama)",
   license: "CC0 1.0 Universal",
@@ -147,6 +164,6 @@ const refCount = registerDir(path.join(PAYLOAD_ROOT, "ref"), {
 manifest.assets = preservedAssets;
 fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n", "utf8");
 console.log(
-  `Synced core + ${TEMPLATE_IDS.length} cartridges + ${fontCount} OFL fonts + ${sfxCount} SFX + ${sharedCount} shared textures + ${refCount} style refs into ${PAYLOAD_ROOT}`,
+  `Synced core + ${TEMPLATE_IDS.length} cartridges + ${fontCount} OFL fonts + ${sfxCount} SFX + ${bgmCount} CC0 BGM + ${sharedCount} shared textures + ${refCount} style refs into ${PAYLOAD_ROOT}`,
 );
 

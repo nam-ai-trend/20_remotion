@@ -12,5 +12,6 @@
 | **Edge-TTS** | 비공식 래퍼 | **상업적 이용 보장 불명확** (Microsoft 온라인 서비스 약관 의존) | 약관 확인 후 선택 옵션으로만 활성화 |
 | **Google Flow CLI** | Google 계정 이용약관 | 사용자 본인 Google 계정·할당량 및 이용약관 준수 필요 | 자동 로그인 강제 금지, 사용자 직접 로그인 |
 | **99sounds.org / CC0 SFX** | 무료 상업 라이선스 / CC0 | 개별 사운드 팩의 라이선스 조건 준수 | `ASSET_LICENSE_MANIFEST.json` 관리 |
+| **AWS Elevation Tiles (Terrarium) & EOX Sentinel-2 Cloudless** | Open Data / CC BY 4.0 (EOX) | `#03 map-atlas` 실측 DEM·위성 타일 무료 다운로드·상업 이용 가능 (영상/설명란 출처 표기 권장) | `pipeline/map_atlas_prep.py` 로컬 실행 |
 | **기본 `ref/ref_voice.mp3`** | AI 생성 공개 샘플 (Qwen3-TTS Apache 2.0) | Qwen3-TTS `VoiceDesign (1.7B)`(Seed 42)로 신규 생성한 가상 음성 샘플. 무료·상업적 이용 가능 | 타인 음성 미포함 |
 

@@ -1,56 +1,67 @@
 ---
 name: cartoon-comic
-description: Produce authentic 19th-century Comic History lineless wool-felt & cardstock paper-puppet explainer videos using the `cartoon-explainer` v4.0 Remotion cartridge (`#01`: 24fps page camera, 12fps stop-motion brass-pin FK/IK paper puppets, 6-panel comic page on a table, 6 native paper actions, Flow CLI `i2i --ref` 4x2 wool-felt part sheets, Korean-only captions, and tight Voice-First narration sync).
+description: Produce authentic 19th-century Comic History lineless wool-felt & cardstock paper-puppet explainer videos using the `cartoon-explainer` v4.1 Remotion cartridge (`#01`: Storyboard-First freeform keyframe choreography for puppets & props, topic-matched non-map backgrounds via Flow CLI `bgImageSrc`, Hero Scale 60-72%, mandatory 4x2 wool-felt PNG parts with NO `parts: {}` fallback, large 56px/38px speech bubbles & 50px captions, 24fps camera + 12fps stop-motion).
 ---
 
-# Comic History 모직포 판지 관절 인형 제작 스킬 (`cartoon-comic`, `#01`)
+# Comic History 모직포 판지 관절 인형 제작 스킬 (`cartoon-comic`, `#01` v4.1)
 
-`lemomo-ai/lemo-opuscar`의 **comic-history** 문법을 Remotion 캔버스 엔진으로 구현한 **`#01` `cartoon-explainer` v4.0** 제작 가이드.
-
-## 핵심 철칙
-1. **1장의 코믹 페이지 + 페이지 카메라 (디졸브·3D 플립 금지)**:
-   - 전체 영상은 `#7B6A57` 나무 테이블 위에 놓인 **6패널 만화 페이지**(Wide + Narrow 교차 3행×2열) 위에서 진행된다.
-   - 7가지 카메라 문법만 사용: 패널 내부 슬로우 푸시(`1.04→1.11`), 카메라 쉐이크(소/대/헤비), 전체 페이지 풀백(`0.31×`/`0.72×`), 거터 너머 이전 패널이 보이는 측면 슬라이드(좁은 패널 우측 파킹), 대각선 스피드라인 휩팬, 행 전환 드롭, 2.5D 테이블탑 틸트다운(`1.84×`).
-2. **듀얼 프레임 레이트**:
-   - **카메라 & 그림자**: `24fps`("on ones")로 부드럽게 이동.
-   - **종이 인형(퍼펫)**: `12fps`("on twos") 스톱모션 케이던스로 톡톡 끊어지게 구동.
-3. **외곽선 없는(Lineless) 모직포 & 수제 면지 판지 관절 인형**:
-   - **검은 만화 외곽선 금지**: 두꺼운 모직포(Wool felt) + 거친 수제 면지(Cotton-rag cardstock)를 가위로 오린 실물 공예 질감 + `5px` 크림색 종이 엣지(`#F3ECDA`).
-   - 모든 관절(어깨, 팔꿈치, 엉덩이, 목)에 `#D9B158` 황동 할핀을 박고, 다리는 2D FK, 팔은 2-bone IK(Canvas 2D `+Y` 기준 `bendDir = -facing`으로 팔꿈치가 바깥쪽으로 꺾이게)로 실제 추출된 판지 파츠를 조립해 구동한다.
-   - 직선 보간 금지: 스프링 오버슈트, 타격 전 떨림(tremble) → 1프레임 잉크 모션 아크(smear) → 반동, 표정 교체 시 머리 `1.09×` 팝업, 충격 시 분리형 모자 날아감.
-4. **6대 네이티브 종이 액션 & 팔레트/자막 락**:
-   - 6대 종이 액션: 가위질(`scissors_cut`), 높이 비례 그림자 패치 붙이기(`slap_patch`), 종이 찢어 던지기(`tear_patch`), 어두운 패널 무표정 손 + 모서리 말림(`dark_hand_press`), 겹쳐 붙이기 2.5D 두께 스택(`stack_patch`), 신분증 도장(`rubber_stamp`), 지도 라벨 핀(`map_pin`).
-   - 팔레트: 양피지 `#F1E8D2`, 잉크 `#2B2219`, 바다 `#A6CCD3`, 강조 빨강 `#C8463A`(가위 손잡이 & 말풍선 한국어 강조 전용), 자막 카드 `#F5E9C4` (**반투명 금지**, 기본 **한글 1줄 단독 표시**).
-   - 타이포그래피: 지명은 `IM Fell English SC`(외곽선/그림자 금지), **모든 숫자와 연도는 반드시 `Old Standard TT`(Lining Figures)** 사용.
-5. **Voice-First 타이트 호흡**:
-   - Qwen3-TTS(`ref/ref_voice.mp3`)로 먼저 전 구간 한글 나레이션을 뽑고, 청크 간 침묵은 **같은 패널 내 `0.30초` / 패널 전환 시 `0.55초`** 이내로 제한한다(1초 이상 공백 금지).
-   - 실제 생성된 `timings.json`에 맞춰 `cameraTrack`, `paperActions`, `actions`, `captions`, `DURATION_SEC`를 100% 칼싱크한다.
+`#01 cartoon-explainer` v4.1은 **스토리보드-퍼스트 자유 키프레임 안무** 엔진이다.
+정해진 모션 프리셋 몇 개나 지도 배경을 기계적으로 돌려쓰지 않고, **주제와 대사 상황에 맞는 배경·소품·캐릭터 연기를 스토리보드에 먼저 설계한 뒤** 그대로 Remotion으로 구현한다.
 
 ---
 
-## Flow CLI 모직포 4×2 파츠 시트 생성 (`pipeline/comic_puppet_gen.py`)
+## 필수 제작 순서 (Step 1부터 건너뛰기 금지)
 
-신규 주제의 캐릭터·소품이 필요할 때는 **Google Flow CLI `image i2i --ref`**로 영구 스타일 앵커(`ref/comic-history/wool_felt_texture_ref.jpg`)를 물고 `4×2` 크로마 그린(`#00FF00`) 디자인 시트를 생성한다:
-- **주인공 캐릭터 시트 표준 (`4×2 = 8칸`)**:
-  - Row 1: `head_neutral`, `head_alt(smug/angry)`, `head_shock`, `hat` (분리형 모자 단독)
-  - Row 2: `torso` (팔·머리·다리 없는 몸통 단독), `upper_arm`, `forearm` (손 포함), `leg` (장화 포함)
-- 워터마크는 `cut-mark` 정밀 인페인팅으로 선제거하고, 셀 중앙 메인 컴포넌트 우선 추출 필터로 이웃 칸 침범·얼굴 잘림을 원천 차단한다.
+### Step 1 — 스토리보드-퍼스트 연출 설계 (`episodes/<slug>/storyboard.md`)
+코드를 작성하기 전에, 먼저 전체 패널의 **배경 · 캐릭터 연기 · 소품 동선 · 말풍선 · 카메라**를 스토리보드에 구체적으로 설계한다.
 
+1. **주제 맞춤형 배경 설계 (지도 집착 금지!)**:
+   - `comic_map_panel`은 **영토 분할·국경 이동·항로/전선 변화가 핵심인 패널에만** 사용한다.
+   - 인물 대화, 사건 전개, 조약 서명, 민중 생활, 경제/사회 배경 패널은 반드시 **`comic_scene_panel` + `bgImageSrc`**(Flow CLI로 생성한 19세기 수채화·판화·종이 공예 배경 일러스트)로 주제에 맞게 구성한다. (보조로 내장 `sceneBackdrop` 7종: `parliament_hall`, `harbor_dock`, `treaty_desk`, `factory_street`, `battlefield_sky`, `parchment_study`, `civilian_facade` 사용 가능)
+2. **상황 맞춤형 자유 키프레임 안무 (`poseKeyframes` + `props[].keyframes`)**:
+   - 정해진 프리셋 이름(`actions`)만 기계적으로 반복하지 말고, 대사와 상황에 맞춰 **캐릭터 관절 키프레임(`poseKeyframes`)**을 직접 설계한다:
+     ```ts
+     poseKeyframes: {
+       hero: [
+         { t: 0.0, pos: { x: 0.28, y: 0.80 }, bodyLean: 0, frontHand: { x: 0.34, y: 0.62 }, expression: "neutral" },
+         { t: 1.4, pos: { x: 0.36, y: 0.80 }, bodyLean: 0.16, frontHand: { x: 0.56, y: 0.44 }, backHand: { x: 0.22, y: 0.56 }, expression: "alt", easing: "spring" },
+         { t: 2.8, pos: { x: 0.32, y: 0.80 }, bodyLean: -0.18, headAngle: -0.14, hatOffset: { x: -18, y: -64 }, hatAngle: -0.45, expression: "shock", easing: "snap" },
+       ],
+     }
+     ```
+   - **움직이는 종이 소품(`props[].keyframes`)**도 상황에 맞게 다단계 동선(`t, x, y, scale, rotationDeg, opacity, lift, easing`)으로 직접 연출한다 (예: 배가 항구에 진입해 정박하고 흔들림, 조약서가 공중에서 쾅 내려앉음, 신문/동전/깃발이 날아옴).
+   - **코믹 2D 이펙트(`fxEvents`)**: 감정·타격 타이밍에 `exclaim_pop` (`!`, `?!`), `anger_vein`, `sparkle_burst`, `stamp_slam` (거대 붉은 도장), `paper_confetti`, `speed_lines`를 조합한다.
+
+### Step 2 — Flow CLI 에셋 선행 생성 (필수, `parts: {}` 폴백 절대 금지)
+1. **캐릭터 모직포 4×2 파츠 PNG (`pipeline/comic_puppet_gen.py`)**:
+   - 모든 주요 배우는 반드시 영구 스타일 앵커(`ref/comic-history/wool_felt_texture_ref.jpg`) 기반 `4×2` 크로마그린(`#00FF00`) 시트로 파츠를 생성해 `headNeutral`, `headAlt`, `headShock`, `hat`, `torso`, `upperArm`, `forearm`, `leg`를 장착한다.
+   - **배우 `parts: {}` 프로시저럴 도형 폴백 렌더는 절대 금지** (`validate_storyboard.py`에서 자동 차단).
+   ```bash
+   python3 pipeline/comic_puppet_gen.py \
+     --spec episodes/<slug>/puppet_sheets.json \
+     --out-dir public/<slug>/parts
+   ```
+2. **주제별 배경(`bgImageSrc`) & 소품(`props[].src`) 생성**:
+   - 스토리보드에서 지정한 비-지도 배경 일러스트와 움직이는 종이 소품 PNG도 Flow CLI(`image i2i --ref ref/comic-history/wool_felt_texture_ref.jpg` 또는 `t2i`)로 함께 생성해 `public/<slug>/`에 배치한다.
+
+### Step 3 — Voice-First 나레이션 생성 & 타이트 호흡
+- `ref/ref_voice.mp3` 기반 Qwen3-TTS로 전 구간 한글 음성과 `timings.json`을 먼저 확정한다.
+- 청크 간 침묵은 같은 패널 내 `0.30초` / 패널 전환 시 `0.55초` 이내로 유지하고, 실제 `timings.json`에 맞춰 `cameraTrack`, `poseKeyframes`, `props`, `speechBubbles`, `captions`를 칼싱크한다.
+
+### Step 4 — Remotion TS 구현 · 정적 검증 · 스틸 검수
+- **Hero Scale 60~72% 룰**: 메인 캐릭터는 패널 높이의 **60~72%**를 당당하게 채워야 한다 (`BASE_PUPPET_SCALE` 적용 기준, 주인공 `scale`은 `1.0~1.5` 권장, `0.85` 미만 축소 금지).
+- **듀얼 프레임 레이트**: 카메라·그림자 `24fps`("on ones"), 종이 인형 `12fps`("on twos") 스톱모션.
+- **대형 타이포그래피 락**: 말풍선 `56px / 38px`(빨간 강조 `#C8463A`, 좌상단 연도 카드 자동 회피), 연도 카드 `58~80px` 이중 테두리(`Old Standard TT`), 하단 자막 카드 `50px`(1.5배 확대, `#F5E9C4` 불투명).
+
+---
+
+## 검증 명령 (렌더 전 필수 통과)
 ```bash
-# 내장 홍콩 데모 프리셋 (3장 4x2 시트 -> 24개 파츠 추출)
-/usr/bin/python3 pipeline/comic_puppet_gen.py --preset hongkong
+# 1. 배우 parts: {} 폴백 금지 & 에셋 정적 검증
+python3 pipeline/validate_storyboard.py --ts-episode src/data/<ep>.ts
 
-# 신규 주제 커스텀 파츠 시트 JSON 실행 (wool_felt_texture_ref.jpg & 스타일 락 자동 주입)
-/usr/bin/python3 pipeline/comic_puppet_gen.py \
-  --spec episodes/<slug>/puppet_sheets.json \
-  --out-dir public/<slug>/parts
-```
-
----
-
-## 검증 명령
-```bash
+# 2. 타입 검사, 번들 빌드, 핵심 프레임 스틸 검수
 pnpm typecheck
 pnpm build
-npx remotion still src/index.ts ComicHistoryHongKongDemo out/hk_still.png --frame=78
+npx remotion still src/index.ts <CompositionId> out/still_check.png --frame=186
 ```

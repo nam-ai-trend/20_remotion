@@ -1,6 +1,16 @@
 import { COMIC_FONTS, COMIC_PALETTE } from "../theme";
-import type { ComicMapConfig, PaperPatchAction, SpeechBubbleEvent, TitleCardSpec, Vec2, YearTagSpec } from "../types";
-import { clamp, createRng, easeOutBack, lerp, polygonCentroid, springOvershoot } from "./math";
+import type {
+  ComicFxEvent,
+  ComicMapConfig,
+  ComicPropSpec,
+  ComicSceneBackdropPreset,
+  PaperPatchAction,
+  SpeechBubbleEvent,
+  TitleCardSpec,
+  Vec2,
+  YearTagSpec,
+} from "../types";
+import { clamp, createRng, easeInOutCubic, easeOutBack, lerp, polygonCentroid, springOvershoot } from "./math";
 
 let cachedGrainCanvas: HTMLCanvasElement | null = null;
 
@@ -83,12 +93,35 @@ export const drawTableSurface = (ctx: CanvasRenderingContext2D, w: number, h: nu
   ctx.restore();
 };
 
+const isCanvasEdgePt = (p: Vec2): boolean =>
+  p.x <= 0.002 || p.x >= 0.998 || p.y <= 0.002 || p.y >= 0.998;
+
+/**
+ * Smooth organic coastline tracing (midpoint quadratic smoothing on interior coast vertices,
+ * preserving crisp straight corners on panel borders).
+ */
 const tracePoly = (ctx: CanvasRenderingContext2D, pts: Vec2[], w: number, h: number): void => {
-  if (pts.length < 3) return;
+  const n = pts.length;
+  if (n < 3) return;
+  const px = (i: number) => pts[(i + n) % n].x * w;
+  const py = (i: number) => pts[(i + n) % n].y * h;
+
   ctx.beginPath();
-  ctx.moveTo(pts[0].x * w, pts[0].y * h);
-  for (let i = 1; i < pts.length; i++) {
-    ctx.lineTo(pts[i].x * w, pts[i].y * h);
+  const startMidX = (px(n - 1) + px(0)) * 0.5;
+  const startMidY = (py(n - 1) + py(0)) * 0.5;
+  ctx.moveTo(isCanvasEdgePt(pts[0]) ? px(0) : startMidX, isCanvasEdgePt(pts[0]) ? py(0) : startMidY);
+
+  for (let i = 0; i < n; i++) {
+    const cur = pts[i];
+    const next = pts[(i + 1) % n];
+    if (isCanvasEdgePt(cur) || isCanvasEdgePt(next)) {
+      ctx.lineTo(px(i), py(i));
+      ctx.lineTo(px(i + 1), py(i + 1));
+    } else {
+      const midX = (px(i) + px(i + 1)) * 0.5;
+      const midY = (py(i) + py(i + 1)) * 0.5;
+      ctx.quadraticCurveTo(px(i), py(i), midX, midY);
+    }
   }
   ctx.closePath();
 };
@@ -669,7 +702,7 @@ export const drawMapPin = (
   ctx.restore();
 };
 
-/** Top-left printed year tag (lining figures Old Standard TT) + optional tilted treaty slip */
+/** Top-left printed year tag (lining figures Old Standard TT) + optional inline/tilted treaty slip */
 export const drawYearTag = (
   ctx: CanvasRenderingContext2D,
   tag: YearTagSpec,
@@ -681,112 +714,109 @@ export const drawYearTag = (
   const pop = easeOutBack(u, 1.3);
 
   ctx.save();
-  ctx.translate(28, 24);
+  ctx.translate(34, 28);
   ctx.scale(pop, pop);
 
-  const fontSize = Math.round(w * 0.032);
+  const fontSize = Math.max(58, Math.round(w * 0.042));
   ctx.font = `700 ${fontSize}px ${COMIC_FONTS.liningNum}`;
   const textW = ctx.measureText(tag.year).width;
-  const boxW = Math.max(106, textW + 34);
-  const boxH = fontSize + 24;
+  const subFontSize = Math.max(22, Math.round(w * 0.0175));
+  let subW = 0;
+  const showInlineSub = Boolean(tag.treatySlip && tSec >= tag.treatySlip.tPaste);
+  if (showInlineSub && tag.treatySlip) {
+    ctx.font = `italic 400 ${subFontSize}px ${COMIC_FONTS.smallPrint}`;
+    subW = ctx.measureText(tag.treatySlip.text).width;
+  }
 
-  // Opaque cream tag card with tight paper shadow
-  ctx.shadowColor = "rgba(26, 20, 14, 0.28)";
-  ctx.shadowOffsetX = 3;
-  ctx.shadowOffsetY = 4;
-  ctx.shadowBlur = 4;
+  const boxW = Math.max(150, Math.max(textW, subW) + 52);
+  const boxH = showInlineSub ? fontSize + subFontSize + 44 : fontSize + 32;
+
+  ctx.shadowColor = "rgba(26, 20, 14, 0.30)";
+  ctx.shadowOffsetX = 4;
+  ctx.shadowOffsetY = 5;
+  ctx.shadowBlur = 5;
   ctx.fillStyle = COMIC_PALETTE.paper;
   ctx.fillRect(0, 0, boxW, boxH);
   ctx.shadowColor = "transparent";
 
   ctx.strokeStyle = COMIC_PALETTE.ink;
-  ctx.lineWidth = 2.6;
+  ctx.lineWidth = 3.2;
   ctx.strokeRect(0, 0, boxW, boxH);
+  ctx.lineWidth = 1.4;
+  ctx.strokeRect(6, 6, boxW - 12, boxH - 12);
 
-  // Lining-figure year + thin printed horizontal rule underneath
   ctx.fillStyle = COMIC_PALETTE.ink;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText(tag.year, boxW * 0.5, boxH * 0.45);
+  ctx.font = `700 ${fontSize}px ${COMIC_FONTS.liningNum}`;
+  ctx.textAlign = "left";
+  ctx.textBaseline = "top";
+  ctx.fillText(tag.year, 24, 16);
 
-  ctx.lineWidth = 1.6;
+  const ruleY = 16 + fontSize + 4;
+  ctx.lineWidth = 1.8;
   ctx.beginPath();
-  ctx.moveTo(14, boxH - 10);
-  ctx.lineTo(boxW - 14, boxH - 10);
+  ctx.moveTo(20, ruleY);
+  ctx.lineTo(boxW - 20, ruleY);
   ctx.stroke();
 
-  // Optional slightly tilted treaty slip pasted underneath
-  if (tag.treatySlip && tSec >= tag.treatySlip.tPaste) {
-    const su = clamp((tSec - tag.treatySlip.tPaste) / 0.24);
-    const spop = easeOutBack(su, 1.2);
-    ctx.save();
-    ctx.translate(6, boxH + 10);
-    ctx.rotate(((tag.treatySlip.tiltDeg ?? -2.2) * Math.PI) / 180);
-    ctx.scale(spop, spop);
-    ctx.font = `italic 400 ${Math.round(w * 0.0145)}px ${COMIC_FONTS.smallPrint}`;
-    const sw = ctx.measureText(tag.treatySlip.text).width + 26;
-    const sh = 34;
-    ctx.shadowColor = "rgba(26, 20, 14, 0.24)";
-    ctx.shadowOffsetX = 2.5;
-    ctx.shadowOffsetY = 3.5;
-    ctx.shadowBlur = 3;
-    ctx.fillStyle = COMIC_PALETTE.paperBack;
-    ctx.fillRect(0, 0, sw, sh);
-    ctx.shadowColor = "transparent";
-    ctx.strokeStyle = COMIC_PALETTE.ink;
-    ctx.lineWidth = 1.8;
-    ctx.strokeRect(0, 0, sw, sh);
+  if (showInlineSub && tag.treatySlip) {
+    ctx.font = `italic 400 ${subFontSize}px ${COMIC_FONTS.smallPrint}`;
     ctx.fillStyle = COMIC_PALETTE.ink;
-    ctx.textAlign = "left";
-    ctx.textBaseline = "middle";
-    ctx.fillText(tag.treatySlip.text, 13, sh * 0.5);
-    ctx.restore();
+    ctx.fillText(tag.treatySlip.text, 24, ruleY + 8);
   }
 
   ctx.restore();
 };
 
-/** Opaque cream/white speech bubble (jagged card for shouts), Lilita One EN + #C8463A KR */
+/** Opaque cream/white speech bubble (reference 24s large bold scale: ~56px main + ~38px red KR) */
 export const drawSpeechBubble = (
   ctx: CanvasRenderingContext2D,
   bubble: SpeechBubbleEvent,
   anchor: Vec2,
-  tSec: number
+  tSec: number,
+  panelW = 1920
 ): void => {
   if (tSec < bubble.tStart || tSec > bubble.tEnd) return;
-  const enter = easeOutBack(clamp((tSec - bubble.tStart) / 0.18), 1.5);
+  const enter = easeOutBack(clamp((tSec - bubble.tStart) / 0.18), 1.45);
   const exit = bubble.tEnd - tSec < 0.14 ? clamp((bubble.tEnd - tSec) / 0.14) : 1;
   const s = enter * exit;
   if (s <= 0.02) return;
 
-  const bx = anchor.x + (bubble.offset?.x ?? 0);
-  const by = anchor.y + (bubble.offset?.y ?? -135);
+  const fs = bubble.fontScale ?? 1.0;
+  const mainPx = Math.round(56 * fs);
+  const subPx = Math.round(38 * fs);
 
   ctx.save();
-  ctx.font = `400 30px ${COMIC_FONTS.shoutEn}`;
+  ctx.font = `700 ${mainPx}px ${COMIC_FONTS.shoutEn}, ${COMIC_FONTS.shoutKr}`;
   const wEn = ctx.measureText(bubble.textEn).width;
-  ctx.font = `400 24px ${COMIC_FONTS.shoutKr}`;
+  ctx.font = `700 ${subPx}px ${COMIC_FONTS.shoutKr}`;
   const wKr = bubble.textKr ? ctx.measureText(bubble.textKr).width : 0;
 
-  const padX = 24;
-  const bw = Math.max(130, Math.max(wEn, wKr) + padX * 2);
-  const bh = bubble.textKr ? 82 : 54;
+  const padX = Math.round(42 * fs);
+  const bw = Math.max(240 * fs, Math.max(wEn, wKr) + padX * 2);
+  const bh = bubble.textKr ? Math.round(148 * fs) : Math.round(96 * fs);
+
+  const rawBx = anchor.x + (bubble.offset?.x ?? (anchor.x < panelW * 0.48 ? 220 : -140));
+  let bx = clamp(rawBx, bw * 0.5 + 24, panelW - bw * 0.5 - 24);
+  const by = Math.max(bh * 0.5 + 24, anchor.y + (bubble.offset?.y ?? -120));
+  // Auto-avoid top-left year tag safe zone (x < 560, y < 220)
+  if (by - bh * 0.5 < 210 && bx - bw * 0.5 < 560) {
+    bx = Math.min(panelW - bw * 0.5 - 24, 560 + bw * 0.5 + 24);
+  }
 
   ctx.translate(bx, by);
   ctx.scale(s, s);
 
-  ctx.shadowColor = "rgba(26, 20, 14, 0.28)";
-  ctx.shadowOffsetX = 4;
-  ctx.shadowOffsetY = 5;
-  ctx.shadowBlur = 5;
+  ctx.shadowColor = "rgba(26, 20, 14, 0.30)";
+  ctx.shadowOffsetX = 6;
+  ctx.shadowOffsetY = 8;
+  ctx.shadowBlur = 7;
 
   ctx.fillStyle = COMIC_PALETTE.paperBack;
   ctx.strokeStyle = COMIC_PALETTE.ink;
-  ctx.lineWidth = 3.2;
+  ctx.lineWidth = 4.6;
 
   if (bubble.jagged) {
-    // Jagged-edged paper shout card
-    const spikes = 14;
+    const spikes = 16;
     ctx.beginPath();
     for (let i = 0; i < spikes * 2; i++) {
       const ang = (i / (spikes * 2)) * Math.PI * 2;
@@ -802,38 +832,37 @@ export const drawSpeechBubble = (
     ctx.stroke();
   } else {
     ctx.beginPath();
-    ctx.roundRect(-bw * 0.5, -bh * 0.5, bw, bh, 16);
+    ctx.roundRect(-bw * 0.5, -bh * 0.5, bw, bh, 26);
     ctx.fill();
     ctx.shadowColor = "transparent";
     ctx.stroke();
   }
 
-  // Tail growing cleanly from bubble edge toward speaker's mouth
+  const tailDx = clamp(anchor.x - bx, -bw * 0.36, bw * 0.36);
+  const tailTipX = clamp(anchor.x - bx, -bw * 0.55, bw * 0.55);
   ctx.fillStyle = COMIC_PALETTE.paperBack;
   ctx.beginPath();
-  ctx.moveTo(-10, bh * 0.45);
-  ctx.lineTo(12, bh * 0.45);
-  ctx.lineTo(-4, bh * 0.45 + 24);
+  ctx.moveTo(tailDx - 20, bh * 0.45);
+  ctx.lineTo(tailDx + 22, bh * 0.45);
+  ctx.lineTo(tailTipX, bh * 0.5 + 48);
   ctx.closePath();
   ctx.fill();
   ctx.beginPath();
-  ctx.moveTo(-10, bh * 0.48);
-  ctx.lineTo(-4, bh * 0.45 + 24);
-  ctx.lineTo(12, bh * 0.48);
+  ctx.moveTo(tailDx - 20, bh * 0.49);
+  ctx.lineTo(tailTipX, bh * 0.5 + 48);
+  ctx.lineTo(tailDx + 22, bh * 0.49);
   ctx.stroke();
 
-  // Shout English line (#2B2219)
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillStyle = COMIC_PALETTE.ink;
-  ctx.font = `400 30px ${COMIC_FONTS.shoutEn}`;
-  ctx.fillText(bubble.textEn, 0, bubble.textKr ? -14 : 2);
+  ctx.font = `700 ${mainPx}px ${COMIC_FONTS.shoutEn}, ${COMIC_FONTS.shoutKr}`;
+  ctx.fillText(bubble.textEn, 0, bubble.textKr ? -bh * 0.18 : 2);
 
-  // Localized Korean shout underneath in strict accent red (#C8463A)
   if (bubble.textKr) {
     ctx.fillStyle = COMIC_PALETTE.accentRed;
-    ctx.font = `400 23px ${COMIC_FONTS.shoutKr}`;
-    ctx.fillText(bubble.textKr, 0, 19);
+    ctx.font = `700 ${subPx}px ${COMIC_FONTS.shoutKr}`;
+    ctx.fillText(bubble.textKr, 0, bh * 0.22);
   }
 
   ctx.restore();
@@ -989,8 +1018,7 @@ export const drawTitleCard = (
 
 /**
  * Bottom-center pale yellow narration caption card (#F5E9C4).
- * Strictly opaque with crisp ink border. Supports Korean-only single line (default)
- * or optional bilingual Korean + English.
+ * Strictly opaque with crisp ink border. Scaled 1.5x (50px KR) for effortless 16:9 legibility.
  */
 export const drawCaptionCard = (
   ctx: CanvasRenderingContext2D,
@@ -1001,40 +1029,416 @@ export const drawCaptionCard = (
 ): void => {
   const hasEn = Boolean(textEn && textEn.trim().length > 0);
   ctx.save();
-  ctx.font = `700 33px ${COMIC_FONTS.captionKr}`;
-  const wKr = ctx.measureText(textKr).width;
-  ctx.font = `400 24px ${COMIC_FONTS.captionEn}`;
+
+  let krPx = 50;
+  ctx.font = `700 ${krPx}px ${COMIC_FONTS.captionKr}`;
+  let wKr = ctx.measureText(textKr).width;
+  const maxTextW = w - 160;
+  if (wKr > maxTextW) {
+    krPx = Math.max(36, Math.floor((krPx * maxTextW) / wKr));
+    ctx.font = `700 ${krPx}px ${COMIC_FONTS.captionKr}`;
+    wKr = ctx.measureText(textKr).width;
+  }
+
+  const enPx = 32;
+  ctx.font = `400 ${enPx}px ${COMIC_FONTS.captionEn}`;
   const wEn = hasEn && textEn ? ctx.measureText(textEn).width : 0;
 
-  const boxW = Math.min(w - 120, Math.max(wKr, wEn) + 76);
-  const boxH = hasEn ? 104 : 72;
+  const boxW = Math.min(w - 72, Math.max(wKr, wEn) + 96);
+  const boxH = hasEn ? 142 : 98;
   const x = (w - boxW) * 0.5;
-  const y = h - boxH - 36;
+  const y = h - boxH - 34;
 
-  ctx.shadowColor = "rgba(26, 20, 14, 0.32)";
-  ctx.shadowOffsetX = 4;
-  ctx.shadowOffsetY = 6;
-  ctx.shadowBlur = 8;
+  ctx.shadowColor = "rgba(26, 20, 14, 0.34)";
+  ctx.shadowOffsetX = 5;
+  ctx.shadowOffsetY = 7;
+  ctx.shadowBlur = 9;
   ctx.fillStyle = COMIC_PALETTE.captionCard;
   ctx.fillRect(x, y, boxW, boxH);
   ctx.shadowColor = "transparent";
 
   ctx.strokeStyle = COMIC_PALETTE.ink;
-  ctx.lineWidth = 3.2;
+  ctx.lineWidth = 3.8;
   ctx.strokeRect(x, y, boxW, boxH);
 
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillStyle = COMIC_PALETTE.ink;
 
-  ctx.font = `700 33px ${COMIC_FONTS.captionKr}`;
-  ctx.fillText(textKr, w * 0.5, hasEn ? y + 36 : y + boxH * 0.5 + 1);
+  ctx.font = `700 ${krPx}px ${COMIC_FONTS.captionKr}`;
+  ctx.fillText(textKr, w * 0.5, hasEn ? y + 48 : y + boxH * 0.5 + 1);
 
   if (hasEn && textEn) {
-    ctx.font = `400 23px ${COMIC_FONTS.captionEn}`;
-    ctx.fillText(textEn, w * 0.5, y + 74);
+    ctx.font = `400 ${enPx}px ${COMIC_FONTS.captionEn}`;
+    ctx.fillText(textEn, w * 0.5, y + 104);
   }
 
   ctx.restore();
+};
+
+/**
+ * Non-map 19th-century paper-craft scene backdrops so panels match the episode's actual topic
+ * (instead of defaulting to a map on every beat).
+ */
+export const drawSceneBackdrop = (
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  preset: ComicSceneBackdropPreset
+): void => {
+  ctx.save();
+  if (preset === "parliament_hall") {
+    ctx.fillStyle = "#E6D7BA";
+    ctx.fillRect(0, 0, w, h * 0.72);
+    ctx.fillStyle = "#7D5B3E";
+    ctx.fillRect(0, h * 0.52, w, h * 0.22);
+    ctx.fillStyle = "#5B785A";
+    ctx.fillRect(0, h * 0.74, w, h * 0.26);
+    for (let i = 0; i < 3; i++) {
+      const wx = w * (0.16 + i * 0.34);
+      ctx.fillStyle = "#B7D1D6";
+      ctx.beginPath();
+      ctx.arc(wx, h * 0.24, w * 0.08, Math.PI, 0);
+      ctx.lineTo(wx + w * 0.08, h * 0.48);
+      ctx.lineTo(wx - w * 0.08, h * 0.48);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = "#5B4431";
+      ctx.lineWidth = 4;
+      ctx.stroke();
+    }
+  } else if (preset === "harbor_dock") {
+    ctx.fillStyle = "#EFE2C4";
+    ctx.fillRect(0, 0, w, h * 0.48);
+    ctx.fillStyle = "#CBB78E";
+    ctx.beginPath();
+    ctx.moveTo(0, h * 0.48);
+    ctx.quadraticCurveTo(w * 0.28, h * 0.32, w * 0.56, h * 0.44);
+    ctx.quadraticCurveTo(w * 0.82, h * 0.34, w, h * 0.46);
+    ctx.lineTo(w, h * 0.48);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = COMIC_PALETTE.sea;
+    ctx.fillRect(0, h * 0.48, w, h * 0.26);
+    ctx.fillStyle = "#A4815A";
+    ctx.fillRect(0, h * 0.74, w, h * 0.26);
+    ctx.strokeStyle = "rgba(43, 34, 25, 0.26)";
+    ctx.lineWidth = 2;
+    for (let px = 0; px < w; px += 96) {
+      ctx.beginPath();
+      ctx.moveTo(px, h * 0.74);
+      ctx.lineTo(px - 24, h);
+      ctx.stroke();
+    }
+  } else if (preset === "treaty_desk") {
+    ctx.fillStyle = "#DDD0B2";
+    ctx.fillRect(0, 0, w, h * 0.62);
+    ctx.fillStyle = "#6E4A32";
+    ctx.fillRect(0, h * 0.62, w, h * 0.38);
+    ctx.fillStyle = "#486856";
+    ctx.fillRect(w * 0.14, h * 0.67, w * 0.72, h * 0.26);
+    ctx.strokeStyle = "#D9B158";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(w * 0.15, h * 0.68, w * 0.7, h * 0.24);
+  } else if (preset === "factory_street") {
+    ctx.fillStyle = "#DFD4BE";
+    ctx.fillRect(0, 0, w, h * 0.7);
+    ctx.fillStyle = "#9C614D";
+    ctx.fillRect(w * 0.04, h * 0.26, w * 0.26, h * 0.44);
+    ctx.fillRect(w * 0.68, h * 0.2, w * 0.28, h * 0.5);
+    ctx.fillStyle = "#70665C";
+    ctx.fillRect(w * 0.12, h * 0.08, w * 0.05, h * 0.2);
+    ctx.fillRect(w * 0.78, h * 0.05, w * 0.055, h * 0.17);
+    ctx.fillStyle = "#B8A98E";
+    ctx.fillRect(0, h * 0.7, w, h * 0.3);
+  } else if (preset === "battlefield_sky") {
+    ctx.fillStyle = "#D8C9AA";
+    ctx.fillRect(0, 0, w, h * 0.64);
+    ctx.fillStyle = "#8C986F";
+    ctx.beginPath();
+    ctx.moveTo(0, h * 0.64);
+    ctx.quadraticCurveTo(w * 0.35, h * 0.54, w * 0.68, h * 0.63);
+    ctx.quadraticCurveTo(w * 0.88, h * 0.58, w, h * 0.62);
+    ctx.lineTo(w, h);
+    ctx.lineTo(0, h);
+    ctx.closePath();
+    ctx.fill();
+  } else {
+    ctx.fillStyle = "#EFE5CE";
+    ctx.fillRect(0, 0, w, h * 0.72);
+    ctx.fillStyle = "rgba(43, 34, 25, 0.04)";
+    for (let sx = 0; sx < w; sx += 56) {
+      ctx.fillRect(sx, 0, 22, h * 0.72);
+    }
+    ctx.fillStyle = "#C7B28E";
+    ctx.fillRect(0, h * 0.72, w, h * 0.28);
+    ctx.strokeStyle = COMIC_PALETTE.ink;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(0, h * 0.72);
+    ctx.lineTo(w, h * 0.72);
+    ctx.stroke();
+  }
+  ctx.restore();
+};
+
+/** Render animated paper props (freeform storyboard `keyframes` preferred, or legacy `enterEffect`) */
+export const drawComicProps = (
+  ctx: CanvasRenderingContext2D,
+  props: ComicPropSpec[] | undefined,
+  images: Record<string, HTMLImageElement>,
+  tSec: number,
+  w: number,
+  h: number,
+  foregroundOnly: boolean
+): void => {
+  if (!props || props.length === 0) return;
+  for (const prop of props) {
+    if (Boolean(prop.foreground) !== foregroundOnly) continue;
+    if (tSec < prop.tStart) continue;
+    if (prop.tEnd !== undefined && tSec > prop.tEnd) continue;
+
+    const img = images[prop.src];
+    if (!img || !img.complete || img.naturalWidth === 0) continue;
+
+    let px = prop.x * w;
+    let py = prop.y * h;
+    let sc = prop.scale ?? 1.0;
+    let rot = ((prop.rotationDeg ?? 0) * Math.PI) / 180;
+    let alpha = 1.0;
+    let shadowLift = 8;
+
+    if (prop.keyframes && prop.keyframes.length > 0) {
+      const sorted = [...prop.keyframes].sort((a, b) => a.t - b.t);
+      const applyKf = (kf: (typeof sorted)[number]) => {
+        if (kf.x !== undefined) px = kf.x * w;
+        if (kf.y !== undefined) py = kf.y * h;
+        if (kf.scale !== undefined) sc = kf.scale;
+        if (kf.rotationDeg !== undefined) rot = (kf.rotationDeg * Math.PI) / 180;
+        if (kf.opacity !== undefined) alpha = clamp(kf.opacity);
+        if (kf.lift !== undefined) {
+          py -= kf.lift;
+          shadowLift = 8 + Math.max(0, kf.lift) * 0.16;
+        }
+      };
+      if (tSec <= sorted[0].t) {
+        applyKf(sorted[0]);
+      } else if (tSec >= sorted[sorted.length - 1].t) {
+        applyKf(sorted[sorted.length - 1]);
+      } else {
+        for (let i = 0; i < sorted.length - 1; i++) {
+          const a = sorted[i];
+          const b = sorted[i + 1];
+          if (tSec >= a.t && tSec <= b.t) {
+            const rawU = clamp((tSec - a.t) / Math.max(0.001, b.t - a.t));
+            const u =
+              b.easing === "linear"
+                ? rawU
+                : b.easing === "spring"
+                  ? springOvershoot(rawU, 5.5, 11)
+                  : b.easing === "snap"
+                    ? rawU < 0.2
+                      ? 0
+                      : Math.min(1, Math.pow((rawU - 0.2) / 0.8, 0.35))
+                    : easeInOutCubic(rawU);
+            const ax = a.x ?? prop.x;
+            const ay = a.y ?? prop.y;
+            const bx = b.x ?? ax;
+            const by = b.y ?? ay;
+            px = lerp(ax, bx, u) * w;
+            py = lerp(ay, by, u) * h;
+            sc = lerp(a.scale ?? prop.scale ?? 1.0, b.scale ?? a.scale ?? prop.scale ?? 1.0, u);
+            const rotDeg = lerp(
+              a.rotationDeg ?? prop.rotationDeg ?? 0,
+              b.rotationDeg ?? a.rotationDeg ?? prop.rotationDeg ?? 0,
+              u
+            );
+            rot = (rotDeg * Math.PI) / 180;
+            alpha = clamp(lerp(a.opacity ?? 1.0, b.opacity ?? a.opacity ?? 1.0, u));
+            const lift = lerp(a.lift ?? 0, b.lift ?? a.lift ?? 0, u);
+            py -= lift;
+            shadowLift = 8 + Math.max(0, lift) * 0.16;
+            break;
+          }
+        }
+      }
+    } else {
+      const age = tSec - prop.tStart;
+      const effect = prop.enterEffect ?? "drop_slap";
+      if (effect === "drop_slap") {
+        const u = clamp(age / 0.34);
+        const lift = (1 - Math.pow(u, 2.2)) * 160;
+        py -= lift;
+        sc *= lerp(1.18, 1.0, easeOutBack(u, 1.3));
+        shadowLift = 8 + lift * 0.14;
+      } else if (effect === "slide_in") {
+        const u = easeOutBack(clamp(age / 0.42), 1.15);
+        const tx = (prop.toX ?? prop.x) * w;
+        const ty = (prop.toY ?? prop.y) * h;
+        px = lerp(px, tx, u);
+        py = lerp(py, ty, u);
+      } else if (effect === "pop_spin") {
+        const u = clamp(age / 0.32);
+        sc *= easeOutBack(u, 1.5);
+        rot += (1 - u) * -0.45;
+      } else if (effect === "float_bob") {
+        py += Math.sin(age * 2.8 + prop.x * 6) * 14;
+        rot += Math.sin(age * 2.0) * 0.05;
+      } else if (effect === "fly_across") {
+        const dur = Math.max(0.5, (prop.tEnd ?? prop.tStart + 3.0) - prop.tStart);
+        const u = clamp(age / dur);
+        const tx = (prop.toX ?? prop.x + 0.5) * w;
+        const ty = (prop.toY ?? prop.y) * h;
+        px = lerp(px, tx, u);
+        py = lerp(py, ty, u) - Math.sin(u * Math.PI) * 55;
+        shadowLift = 18;
+      }
+    }
+
+    if (alpha <= 0.01) continue;
+    const drawW = img.naturalWidth * sc;
+    const drawH = img.naturalHeight * sc;
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(px, py);
+    ctx.rotate(rot);
+    ctx.shadowColor = "rgba(26, 20, 14, 0.28)";
+    ctx.shadowOffsetX = shadowLift * 0.65;
+    ctx.shadowOffsetY = shadowLift;
+    ctx.shadowBlur = shadowLift * 0.85;
+    ctx.drawImage(img, -drawW * 0.5, -drawH * 0.5, drawW, drawH);
+    ctx.restore();
+  }
+};
+
+/** Render comic 2D FX bursts (exclaim_pop, anger_vein, sparkle_burst, stamp_slam, paper_confetti, speed_lines) */
+export const drawComicFxEvents = (
+  ctx: CanvasRenderingContext2D,
+  events: ComicFxEvent[] | undefined,
+  tSec: number,
+  w: number,
+  h: number
+): void => {
+  if (!events || events.length === 0) return;
+  for (const ev of events) {
+    if (tSec < ev.tStart || tSec > ev.tEnd) continue;
+    const dur = Math.max(0.05, ev.tEnd - ev.tStart);
+    const u = clamp((tSec - ev.tStart) / dur);
+    const px = ev.x * w;
+    const py = ev.y * h;
+    const sc = ev.scale ?? 1.0;
+
+    ctx.save();
+    if (ev.kind === "exclaim_pop") {
+      const pop = easeOutBack(clamp(u / 0.22), 1.7) * (u > 0.85 ? clamp((1 - u) / 0.15) : 1);
+      ctx.translate(px, py);
+      ctx.scale(pop * sc, pop * sc);
+      ctx.font = `700 84px ${COMIC_FONTS.shoutEn}, ${COMIC_FONTS.shoutKr}`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const txt = ev.text || "!";
+      ctx.lineWidth = 10;
+      ctx.strokeStyle = COMIC_PALETTE.paperBack;
+      ctx.strokeText(txt, 0, 0);
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = COMIC_PALETTE.ink;
+      ctx.strokeText(txt, 0, 0);
+      ctx.fillStyle = ev.color ?? COMIC_PALETTE.accentRed;
+      ctx.fillText(txt, 0, 0);
+    } else if (ev.kind === "anger_vein") {
+      const pulse = (1 + Math.sin(u * Math.PI * 6) * 0.16) * sc;
+      ctx.translate(px, py);
+      ctx.scale(pulse, pulse);
+      ctx.strokeStyle = ev.color ?? COMIC_PALETTE.accentRed;
+      ctx.lineWidth = 6;
+      ctx.lineCap = "round";
+      for (let q = 0; q < 4; q++) {
+        ctx.save();
+        ctx.rotate((q * Math.PI) / 2);
+        ctx.beginPath();
+        ctx.moveTo(8, 22);
+        ctx.quadraticCurveTo(10, 10, 22, 8);
+        ctx.stroke();
+        ctx.restore();
+      }
+    } else if (ev.kind === "sparkle_burst") {
+      ctx.translate(px, py);
+      const count = 6;
+      for (let i = 0; i < count; i++) {
+        const ang = (i / count) * Math.PI * 2 + u * 0.8;
+        const dist = (32 + u * 88) * sc;
+        const r = 18 * Math.sin(u * Math.PI) * sc;
+        if (r <= 1) continue;
+        ctx.save();
+        ctx.translate(Math.cos(ang) * dist, Math.sin(ang) * dist);
+        ctx.fillStyle = ev.color ?? COMIC_PALETTE.brassPin;
+        ctx.strokeStyle = COMIC_PALETTE.ink;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let k = 0; k < 8; k++) {
+          const a = (k * Math.PI) / 4;
+          const rad = k % 2 === 0 ? r : r * 0.35;
+          if (k === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+          else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+    } else if (ev.kind === "stamp_slam") {
+      const slamU = clamp(u / 0.18);
+      const slamScale = lerp(2.2, 1.0, easeOutBack(slamU, 1.2)) * sc;
+      const txt = ev.text || "APPROVED";
+      ctx.translate(px, py);
+      ctx.rotate(-0.14);
+      ctx.scale(slamScale, slamScale);
+      ctx.font = `700 58px ${COMIC_FONTS.shoutKr}, ${COMIC_FONTS.shoutEn}`;
+      const tw = ctx.measureText(txt).width + 54;
+      const th = 92;
+      ctx.globalAlpha = clamp(u / 0.1) * 0.92;
+      ctx.strokeStyle = ev.color ?? COMIC_PALETTE.accentRed;
+      ctx.lineWidth = 6.5;
+      ctx.strokeRect(-tw * 0.5, -th * 0.5, tw, th);
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(-tw * 0.5 + 8, -th * 0.5 + 8, tw - 16, th - 16);
+      ctx.fillStyle = ev.color ?? COMIC_PALETTE.accentRed;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(txt, 0, 2);
+    } else if (ev.kind === "paper_confetti") {
+      const rng = createRng(Math.round(ev.tStart * 100) + 41);
+      const colors = [COMIC_PALETTE.paperBack, COMIC_PALETTE.brassPin, COMIC_PALETTE.sideA, COMIC_PALETTE.accentRed];
+      for (let i = 0; i < 18; i++) {
+        const sx = px + (rng() - 0.5) * w * 0.55;
+        const sy = py - h * 0.2 + u * h * (0.45 + rng() * 0.35);
+        const sway = Math.sin(u * 8 + i) * 28;
+        ctx.save();
+        ctx.translate(sx + sway, sy);
+        ctx.rotate(u * 6 + i * 0.7);
+        ctx.fillStyle = colors[i % colors.length];
+        ctx.strokeStyle = COMIC_PALETTE.ink;
+        ctx.lineWidth = 1.6;
+        ctx.fillRect(-10 * sc, -6 * sc, 20 * sc, 12 * sc);
+        ctx.strokeRect(-10 * sc, -6 * sc, 20 * sc, 12 * sc);
+        ctx.restore();
+      }
+    } else if (ev.kind === "speed_lines") {
+      const alpha = Math.sin(u * Math.PI) * 0.42;
+      ctx.strokeStyle = `rgba(43, 34, 25, ${alpha})`;
+      ctx.lineWidth = 3.2;
+      for (let i = 0; i < 28; i++) {
+        const ang = (i / 28) * Math.PI * 2;
+        const r0 = Math.min(w, h) * 0.36;
+        const r1 = Math.max(w, h) * 0.8;
+        ctx.beginPath();
+        ctx.moveTo(px + Math.cos(ang) * r0, py + Math.sin(ang) * r0);
+        ctx.lineTo(px + Math.cos(ang) * r1, py + Math.sin(ang) * r1);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
 };
 

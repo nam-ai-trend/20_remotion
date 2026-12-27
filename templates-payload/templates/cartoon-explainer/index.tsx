@@ -9,7 +9,11 @@ import type { ComicHistoryEpisodeInput, ComicPanelSpec } from "./types";
 const collectImagePaths = (episode: ComicHistoryEpisodeInput): string[] => {
   const urls = new Set<string>();
   for (const panel of episode.scenes) {
+    if (panel.bgImageSrc) urls.add(panel.bgImageSrc);
     if (panel.backdropProp?.src) urls.add(panel.backdropProp.src);
+    for (const prop of panel.props ?? []) {
+      if (prop.src) urls.add(prop.src);
+    }
     for (const actor of panel.actors ?? []) {
       const p = actor.parts;
       if (p.headNeutral) urls.add(p.headNeutral);

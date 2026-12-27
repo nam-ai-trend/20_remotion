@@ -6,14 +6,14 @@
     {
       "code": "#01",
       "id": "cartoon-explainer",
-      "version": "4.0.0",
+      "version": "4.1.0",
       "name": "Comic History — 모직포 판지 관절 인형",
-      "summary": "24fps 페이지 카메라 + 12fps 스톱모션 황동 할핀 FK/IK 관절 인형, 6패널 만화 페이지, 19세기 인쇄 지도, 6대 종이 액션",
+      "summary": "24fps 페이지 카메라 + 12fps 스톱모션 황동 할핀 FK/IK 관절 인형(Hero Scale 60~72%, Flow CLI 4x2 모직포 파츠 필수), 6패널 만화 페이지, 19세기 인쇄 지도·건축 파사드, 6대 종이 액션",
       "fps": 24,
       "genres": ["history", "diplomacy", "treaty", "territory"],
       "keywords": ["역사", "조약", "영토", "외교", "만화", "관절인형"],
       "scenes": ["comic_map_panel", "comic_civilian_panel", "comic_dark_panel", "comic_title_panel"],
-      "requiresAssets": "optional_flow_or_byoa",
+      "requiresAssets": "required_flow_or_byoa",
       "recommendedTts": "qwen3-pinokio",
       "samplePrompt": "#01 cartoon-explainer 템플릿으로 '파나마 운하 100년사' 50초 영상을 만들어 줘."
     },
@@ -34,9 +34,9 @@
     {
       "code": "#03",
       "id": "map-atlas",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "name": "3D 에디토리얼 지도 아틀라스",
-      "summary": "Three.js WebGL 3D 지구본→지형 줌 + 2D 카토그래피 오버레이, 무료 실측 DEM/위성 타일 & 프로시저럴 폴백",
+      "summary": "Three.js WebGL 3D 지구본→지형 줌 + 2D 카토그래피 오버레이, 무료 실측 DEM/위성 타일 자동 생성(pipeline/map_atlas_prep.py) & 프로시저럴 폴백",
       "fps": 30,
       "genres": ["geopolitics", "logistics", "maritime", "war"],
       "keywords": ["지정학", "해협", "운하", "항로", "지도", "3D"],
@@ -90,16 +90,16 @@
     {
       "code": "#07",
       "id": "ambient-loop",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "name": "심리스 앰비언트 실루엣 & 파티클 루프",
-      "summary": "100% 심리스 무한 루프, 야간 회화 일러스트 + 주기적 Canvas 2D FX(등대 광선, 반딧불·안개, 눈·불씨, 수면 파문)",
+      "summary": "100% 심리스 무한 루프, 주제별 야간 회화 일러스트 + 주기적 Canvas 2D FX, Qwen3-TTS 차분한 내레이션·자막 기본 + 번들 CC0 앰비언트 BGM(public/bgm/)",
       "fps": 30,
       "genres": ["ambient", "sleep", "meditation", "bgm"],
       "keywords": ["수면", "명상", "힐링", "ASMR", "루프", "배경"],
-      "scenes": ["silhouette_lighthouse", "particle_bloom", "ink_breath"],
-      "requiresAssets": "optional_flow_or_byoa",
-      "recommendedTts": "byoa-audio",
-      "samplePrompt": "#07 ambient-loop 템플릿으로 '비 오는 밤 바닷가 등대' 심리스 루프 배경을 만들어 줘."
+      "scenes": ["illustrated_ambient"],
+      "requiresAssets": "required_flow_or_byoa",
+      "recommendedTts": "qwen3-pinokio",
+      "samplePrompt": "#07 ambient-loop 템플릿으로 '새벽 비 내리는 서울 골목 서점' 1분 힐링 에세이 영상을 만들어 줘."
     },
     {
       "code": "#00",

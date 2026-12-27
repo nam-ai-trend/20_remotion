@@ -50,11 +50,13 @@ def test_agent_rule_generator() -> None:
             check=True,
         )
         result = json.loads(proc.stdout)
-        assert result["skillCount"] == 8, f"Expected 8 skills, got {result}"
+        assert result["skillCount"] == 9, f"Expected 9 skills, got {result}"
         assert (out_dir / "AGENTS.md").is_file()
         assert (out_dir / "CLAUDE.md").is_file()
         assert (out_dir / ".agents" / "skills" / "docu-research" / "SKILL.md").is_file()
+        assert (out_dir / ".agents" / "skills" / "map-atlas" / "SKILL.md").is_file()
         assert (out_dir / ".claude" / "commands" / "docu-research.md").is_file()
+        assert (out_dir / ".claude" / "commands" / "map-atlas.md").is_file()
         # Ensure generated files also pass path/secret audit
         gen_audit = run_audit(out_dir)
         assert gen_audit["passed"], f"Generated rules failed audit: {gen_audit}"

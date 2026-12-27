@@ -218,6 +218,22 @@
       "redistributable": true
     },
     {
+      "path": "templates-payload/public/bgm/ambient_pad_cc0.mp3",
+      "sha256": "ed771b1faf33a0e0038c8798a082b60160a3a647f1426c493c3c7fadf06d6393",
+      "source": "Namdareun AI procedural / CC0 studio ambient BGM library",
+      "license": "CC0 1.0 Universal",
+      "commercialUseAllowed": true,
+      "redistributable": true
+    },
+    {
+      "path": "templates-payload/public/bgm/rain_piano_cc0.mp3",
+      "sha256": "ae23641ce10d7a8ec06b45e64a8df0a201d62121d9f5305a1e36d63de80bbea8",
+      "source": "Namdareun AI procedural / CC0 studio ambient BGM library",
+      "license": "CC0 1.0 Universal",
+      "commercialUseAllowed": true,
+      "redistributable": true
+    },
+    {
       "path": "templates-payload/public/shared/vox-assets/backgrounds/paper_cream.jpg",
       "sha256": "e9fd7e223318d1bcea591b73229392d2c80a9c6344b4d0e22d7c7220136319a5",
       "source": "Namdareun AI original paper textures (vox-diorama)",

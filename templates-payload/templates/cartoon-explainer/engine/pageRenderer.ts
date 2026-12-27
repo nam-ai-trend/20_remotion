@@ -18,11 +18,14 @@ import {
 } from "./math";
 import {
   drawCaptionCard,
+  drawComicFxEvents,
+  drawComicProps,
   drawDarkPaperHand,
   drawIdCardAndStamp,
   drawMapPin,
   drawOpaquePaperPatch,
   drawPrintedMap,
+  drawSceneBackdrop,
   drawScissorsCut,
   drawSpeechBubble,
   drawTableSurface,
@@ -187,26 +190,142 @@ const renderPanelToCanvas = (
     if (panel.titleCard) {
       drawTitleCard(ctx, w, h, panel.titleCard, tSec);
     }
+  } else if (panel.bgImageSrc && images[panel.bgImageSrc]?.complete && images[panel.bgImageSrc]?.naturalWidth > 0) {
+    // Full-bleed topic-matched background illustration (Flow CLI / BYOA)
+    const bg = images[panel.bgImageSrc];
+    const scale = Math.max(w / bg.naturalWidth, h / bg.naturalHeight);
+    const dw = bg.naturalWidth * scale;
+    const dh = bg.naturalHeight * scale;
+    ctx.drawImage(bg, (w - dw) * 0.5, (h - dh) * 0.5, dw, dh);
+  } else if (panel.kind === "comic_scene_panel") {
+    drawSceneBackdrop(ctx, w, h, panel.sceneBackdrop ?? "parchment_study");
   } else if (panel.kind === "comic_civilian_panel") {
-    // Warm cream street/harbor floor + Flow CLI architectural prop
-    ctx.fillStyle = "#E9DFC8";
-    ctx.fillRect(0, 0, w, h * 0.68);
-    ctx.fillStyle = "#D8CCA9";
-    ctx.fillRect(0, h * 0.68, w, h * 0.32);
-    ctx.strokeStyle = COMIC_PALETTE.ink;
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.moveTo(0, h * 0.68);
-    ctx.lineTo(w, h * 0.68);
-    ctx.stroke();
+    // Full-bleed 19th-century architectural facade (matched to comic-history.mp4 reference)
+    const roofH = h * 0.21;
+    const baseY = h * 0.84;
 
+    // 1) Warm plaster wall
+    ctx.fillStyle = "#ECE1C8";
+    ctx.fillRect(0, roofH, w, baseY - roofH);
+
+    // 2) Terracotta tiled pitched roof + chimney
+    ctx.fillStyle = "#A95A42";
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.04, roofH);
+    ctx.lineTo(w * 0.14, 0);
+    ctx.lineTo(w * 0.86, 0);
+    ctx.lineTo(w * 1.04, roofH);
+    ctx.closePath();
+    ctx.fill();
+
+    // Horizontal roof tile courses
+    ctx.strokeStyle = "rgba(43, 34, 25, 0.22)";
+    ctx.lineWidth = 2;
+    for (let ty = 22; ty < roofH; ty += 24) {
+      ctx.beginPath();
+      ctx.moveTo(0, ty);
+      ctx.lineTo(w, ty);
+      ctx.stroke();
+    }
+
+    // 3) Timber beam framing & X-braces on left/right bays
+    const drawBeam = (x1: number, y1: number, x2: number, y2: number, bw: number) => {
+      ctx.save();
+      ctx.strokeStyle = "#F3ECDA";
+      ctx.lineWidth = bw + 4;
+      ctx.lineCap = "butt";
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+      ctx.strokeStyle = "#6F543D";
+      ctx.lineWidth = bw;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+      ctx.restore();
+    };
+
+    const beamX1 = w * 0.06;
+    const beamX2 = w * 0.26;
+    const beamX3 = w * 0.74;
+    const beamX4 = w * 0.94;
+    const midBeamY = h * 0.45;
+    const sillY = h * 0.62;
+
+    // Horizontal eaves & sill beams
+    drawBeam(0, roofH, w, roofH, 16);
+    drawBeam(0, sillY, w, sillY, 14);
+    drawBeam(0, baseY, w, baseY, 14);
+
+    // Vertical timber posts
+    for (const bx of [beamX1, beamX2, beamX3, beamX4]) {
+      drawBeam(bx, roofH, bx, baseY, 15);
+    }
+    // Upper X-trusses on left & right bays
+    drawBeam(beamX1, roofH + 8, beamX2, midBeamY, 10);
+    drawBeam(beamX2, roofH + 8, beamX1, midBeamY, 10);
+    drawBeam(beamX3, roofH + 8, beamX4, midBeamY, 10);
+    drawBeam(beamX4, roofH + 8, beamX3, midBeamY, 10);
+
+    // 4) Flanking paned windows with red flowerboxes
+    for (const [wx, ww] of [
+      [w * 0.085, w * 0.15],
+      [w * 0.765, w * 0.15],
+    ]) {
+      const wy = h * 0.46;
+      const wh = h * 0.145;
+      ctx.fillStyle = "#9EC0C8";
+      ctx.fillRect(wx, wy, ww, wh);
+      ctx.strokeStyle = "#5B4431";
+      ctx.lineWidth = 4;
+      ctx.strokeRect(wx, wy, ww, wh);
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(wx + ww * 0.5, wy);
+      ctx.lineTo(wx + ww * 0.5, wy + wh);
+      ctx.moveTo(wx, wy + wh * 0.5);
+      ctx.lineTo(wx + ww, wy + wh * 0.5);
+      ctx.stroke();
+
+      // Flowerbox foliage & red blossoms
+      ctx.fillStyle = "#7D9B5A";
+      ctx.fillRect(wx - 4, wy + wh - 8, ww + 8, 12);
+      ctx.fillStyle = COMIC_PALETTE.accentRed;
+      for (let fi = 0; fi < 4; fi++) {
+        ctx.beginPath();
+        ctx.arc(wx + (fi + 0.5) * (ww / 4), wy + wh - 6, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // 5) Cobblestone / ashlar stone plinth at bottom
+    ctx.fillStyle = "#C7B596";
+    ctx.fillRect(0, baseY, w, h - baseY);
+    ctx.strokeStyle = "rgba(43, 34, 25, 0.22)";
+    ctx.lineWidth = 1.8;
+    const stoneH = 26;
+    const stoneW = 54;
+    for (let row = 0; baseY + row * stoneH < h; row++) {
+      const sy = baseY + row * stoneH;
+      const xOff = (row % 2) * (stoneW * 0.5);
+      for (let sx = -stoneW + xOff; sx < w + stoneW; sx += stoneW) {
+        ctx.beginPath();
+        ctx.roundRect(sx + 2, sy + 2, stoneW - 4, stoneH - 4, 6);
+        ctx.stroke();
+      }
+    }
+
+    // Optional architectural prop (subtle framed center sign/facade accent)
     if (panel.backdropProp) {
       const bImg = images[panel.backdropProp.src];
       if (bImg && bImg.complete && bImg.naturalWidth > 0) {
-        const bw = bImg.naturalWidth * panel.backdropProp.scale;
-        const bh = bImg.naturalHeight * panel.backdropProp.scale;
+        const bw = bImg.naturalWidth * panel.backdropProp.scale * 1.15;
+        const bh = bImg.naturalHeight * panel.backdropProp.scale * 1.15;
         ctx.save();
-        ctx.shadowColor = "rgba(26, 20, 14, 0.25)";
+        ctx.globalAlpha = 0.92;
+        ctx.shadowColor = "rgba(26, 20, 14, 0.24)";
         ctx.shadowOffsetX = 6;
         ctx.shadowOffsetY = 8;
         ctx.shadowBlur = 7;
@@ -348,12 +467,26 @@ const renderPanelToCanvas = (
     ctx.restore(); // end map zoom context
   }
 
-  // 3. Paper Puppets (animated on twos: 12fps)
+  // 2.5 Background Animated Paper Props
+  drawComicProps(ctx, panel.props, images, tSec, w, h, false);
+
+  // 3. Paper Puppets (animated on twos: 12fps, supports storyboard poseKeyframes + legacy actions)
   const actorHeadAnchors: Record<string, Vec2> = {};
   for (const actor of panel.actors ?? []) {
-    const pState = evaluatePuppetState(actor, panel.actions?.[actor.id], tTwos, w, h);
+    const pState = evaluatePuppetState(
+      actor,
+      panel.actions?.[actor.id],
+      tTwos,
+      w,
+      h,
+      panel.poseKeyframes?.[actor.id]
+    );
     actorHeadAnchors[actor.id] = drawPaperPuppet(ctx, actor, pState, images);
   }
+
+  // 3.5 Foreground Animated Paper Props & Comic 2D FX Bursts
+  drawComicProps(ctx, panel.props, images, tSec, w, h, true);
+  drawComicFxEvents(ctx, panel.fxEvents, tSec, w, h);
 
   // 4. Civilian ID Card & Rubber Stamp (on top of puppet hands)
   for (const act of panel.paperActions ?? []) {
@@ -362,11 +495,11 @@ const renderPanelToCanvas = (
     }
   }
 
-  // 5. Speech Bubbles (strictly upper half, opaque card, never two at once)
+  // 5. Speech Bubbles (strictly upper half, large reference-matched comic scale)
   for (const b of panel.speechBubbles ?? []) {
     const anchor = actorHeadAnchors[b.actorId];
     if (anchor) {
-      drawSpeechBubble(ctx, b, anchor, tSec);
+      drawSpeechBubble(ctx, b, anchor, tSec, w);
     }
   }
 
