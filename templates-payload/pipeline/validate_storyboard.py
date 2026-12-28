@@ -236,8 +236,11 @@ def check_diorama_craft_ts(ts_path: Path) -> List[str]:
             has_video = bool(re.search(r'\bbgVideoSrc\s*:', block))
             if not has_video:
                 motion_hits = len(
-                    re.findall(r'\b(keyframes|scaleRig|physicsSpills|moveToX|moveToY|rotateTo)\s*:', block)
-                )
+                    re.findall(
+                        r'\b(keyframes|scaleRig|physicsSpills|stackBuilds|arcTransfers|spotlightReveal|hingeYToDeg|moveToX|moveToY|rotateTo)\s*:',
+                        block,
+                    )
+                ) + len(re.findall(r'enterStyle\s*:\s*["\']stamp-drop["\']', block))
                 if motion_hits == 0:
                     warns.append(
                         f"[static-diorama] `{sid}` has no keyframes/scaleRig/physicsSpills/travel motion — avoid flat static scenes."
@@ -261,6 +264,38 @@ def check_diorama_craft_ts(ts_path: Path) -> List[str]:
                         "Main characters/props should fill 60-80% of screen height (620-820px)."
                     )
         pos = end + 1
+
+    # 2. Enforce shared Vox asset diversity caps (no 7-8x repetitive reuse of props or stages!)
+    if "VoxCollageEpisode" in text or "collage_diorama" in text:
+        debris_tokens = ("crumpled", "torn", "single_bean", "single_coin", "pencil", "memo", "part_scale_")
+        bg_list = re.findall(r'\bbgSrc\s*:\s*"([^"]+)"', text)
+        bg_counts: Dict[str, int] = defaultdict(int)
+        for idx_bg, bg in enumerate(bg_list):
+            bg_counts[bg] += 1
+            if idx_bg > 0 and bg_list[idx_bg - 1] == bg:
+                warns.append(
+                    f"[consecutive-same-stage] Stage `{bg}` repeated in back-to-back scenes (#{idx_bg} & #{idx_bg + 1}). "
+                    "Alternate backgrounds or generate new topic-specific stages."
+                )
+        for bg, cnt in bg_counts.items():
+            if cnt > 2:
+                warns.append(
+                    f"[overused-stage] Stage `{bg}` used {cnt} times (> 2 cap). Generate 2-3 new topic-specific backdrops."
+                )
+
+        prop_counts: Dict[str, int] = defaultdict(int)
+        for p in re.findall(r'\bsrc\s*:\s*"([^"]+\.(?:png|jpe?g|webp))"', text):
+            if any(tok in p for tok in debris_tokens):
+                continue
+            prop_counts[p] += 1
+        for p, cnt in sorted(prop_counts.items(), key=lambda kv: -kv[1]):
+            cap = 4 if "/characters/" in p else 3
+            if cnt > cap:
+                warns.append(
+                    f"[overused-prop] `{p}` reused {cnt} times (> {cap} cap). "
+                    "Generate fresh context-matched chroma-green packs (3-4 packs / 20-28 props per 1-min episode)."
+                )
+
     return warns
 
 

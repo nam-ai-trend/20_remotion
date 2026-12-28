@@ -98,6 +98,7 @@ export type DioramaEnterStyle =
   | "pop"
   | "pop-overshoot"
   | "slap"
+  | "stamp-drop"
   | "slide-up"
   | "slide-left"
   | "slide-right"
@@ -182,6 +183,11 @@ export interface DioramaLayer {
   /** Optional 3D perspective tilt in degrees (X/Y axis) */
   tiltXDeg?: number;
   tiltYDeg?: number;
+  /** Optional 3D Y-axis hinge reveal (vault door, drawer, book cover, iron gate opening/closing around pivotOffset) */
+  hingeYFromDeg?: number;
+  hingeYToDeg?: number;
+  hingeStartFrame?: number;
+  hingeDurationFrames?: number;
 }
 
 export interface DioramaScaleRig {
@@ -287,6 +293,55 @@ export interface DioramaAccent {
   delayFrames?: number;
 }
 
+export interface DioramaStackBuildItem {
+  src: string;
+  x: number;
+  y: number;
+  width?: number;
+  height?: number;
+  z3d?: number;
+  rotate?: number;
+}
+
+/** Sequential 1->2->3->4 rising/stacking build (cardboard bars, coin towers, buildings, gold bars) */
+export interface DioramaStackBuild {
+  id: string;
+  items: DioramaStackBuildItem[];
+  startFrame?: number;
+  staggerFrames?: number;
+  risePx?: number;
+}
+
+/** 12fps stop-motion parabolic transfer from A to B (cash, cards, cups, documents flowing into vault/bank) */
+export interface DioramaArcTransfer {
+  id: string;
+  src: string;
+  fromX: number;
+  fromY: number;
+  toX: number;
+  toY: number;
+  count?: number;
+  sizePx?: number;
+  arcHeightPx?: number;
+  startFrame?: number;
+  staggerFrames?: number;
+  travelFrames?: number;
+  z3d?: number;
+  fadeOutAtEnd?: boolean;
+}
+
+/** Studio spotlight sweeping to highlight a key object on beat */
+export interface DioramaSpotlightReveal {
+  startFrame?: number;
+  durationFrames?: number;
+  fromX?: number;
+  fromY?: number;
+  targetX: number;
+  targetY: number;
+  intensity?: number;
+  color?: string;
+}
+
 export interface CollageDioramaScene {
   id: string;
   type: "collage_diorama";
@@ -321,6 +376,12 @@ export interface CollageDioramaScene {
   scatterClusters?: DioramaScatterCluster[];
   /** Optional deterministic 2D physics spill emitters (30-50 cascading coins, papers, receipts) */
   physicsSpills?: DioramaPhysicsSpill[];
+  /** Optional sequential rising/stacking builds (bars, coins, buildings) */
+  stackBuilds?: DioramaStackBuild[];
+  /** Optional 12fps parabolic item transfers (money, cards, cups moving from A to B) */
+  arcTransfers?: DioramaArcTransfer[];
+  /** Optional sweeping studio spotlight highlight */
+  spotlightReveal?: DioramaSpotlightReveal;
   /** Optional single small pinned torn-paper note (no giant PPT cards!) */
   pinNote?: DioramaPinNote;
   /** Optional reusable scrapbook kit SVG accents (0-2 recommended) */

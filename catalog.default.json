@@ -20,9 +20,9 @@
     {
       "code": "#02",
       "id": "vox-collage",
-      "version": "3.1.0",
+      "version": "3.2.0",
       "name": "Vox 종이 컷아웃 & 3D 코드 디오라마",
-      "summary": "100% Three.js 3D 코드 무대(구형 2D PPT 씬 금지, 75%+ 3단 공간 밀도, Hero Scale 60~80%, 씬당 2~3개 문맥 스토리 액션 + Hold, 38종 공용 컷아웃 에셋 + 크로마그린 팩 자동 슬라이서)",
+      "summary": "100% Three.js 3D 코드 무대(75%+ 3단 밀도, 1분=신규 20~28소품+전용무대 2~3장, 중복 상한 ≤3회/무대≤2회, 7종 문맥 모션: stackBuilds·hingeReveal·stamp-drop·arcTransfers·spotlightReveal·scaleRig·physicsSpills)",
       "fps": 30,
       "genres": ["economy", "business", "finance", "trend"],
       "keywords": ["경제", "금융", "기업", "트렌드", "디오라마", "콜라주"],

@@ -339,6 +339,62 @@ def cmd_register(args: argparse.Namespace) -> None:
     print(json.dumps({"registered": entry, "catalog": str(CATALOG_MD)}, ensure_ascii=False, indent=2))
 
 
+def cmd_list(args: argparse.Namespace) -> None:
+    """List or search assets in ref/vox-diorama/ASSETS.md by category or comma-separated keywords."""
+    if not CATALOG_MD.exists():
+        print(json.dumps({"count": 0, "byCategory": {}, "items": []}, ensure_ascii=False, indent=2))
+        return
+
+    items: List[Dict[str, str]] = []
+    for line in CATALOG_MD.read_text(encoding="utf-8").splitlines():
+        if not line.startswith("| `"):
+            continue
+        cols = [c.strip().strip("`") for c in line.strip("|").split("|")]
+        if len(cols) < 6:
+            continue
+        items.append(
+            {
+                "id": cols[0],
+                "category": cols[1],
+                "path": cols[2],
+                "description": cols[3],
+                "tags": cols[4],
+                "source": cols[5],
+            }
+        )
+
+    if args.category:
+        items = [it for it in items if it["category"] == args.category]
+    if args.query:
+        kws = [k.strip().lower() for k in args.query.split(",") if k.strip()]
+        items = [
+            it
+            for it in items
+            if any(
+                kw in it["id"].lower()
+                or kw in it["description"].lower()
+                or kw in it["tags"].lower()
+                for kw in kws
+            )
+        ]
+
+    by_cat: Dict[str, int] = {}
+    for it in items:
+        by_cat[it["category"]] = by_cat.get(it["category"], 0) + 1
+
+    print(
+        json.dumps(
+            {
+                "count": len(items),
+                "byCategory": by_cat,
+                "items": items,
+            },
+            ensure_ascii=False,
+            indent=2,
+        )
+    )
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Vox shared asset auto-slicer & catalog manager")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -360,11 +416,17 @@ def main() -> None:
     p_reg.add_argument("--tags", default="", help="Keywords / metaphor usage")
     p_reg.add_argument("--source", default="shared-seed", help="Episode or pack source tag")
 
+    p_list = sub.add_parser("list", help="Search or list registered shared Vox assets from ASSETS.md for storyboard planning")
+    p_list.add_argument("--category", default="", choices=("",) + VALID_CATEGORIES, help="Optional category filter")
+    p_list.add_argument("--query", default="", help="Optional comma-separated keywords (e.g. '은행,금고,동전')")
+
     args = parser.parse_args()
     if args.cmd == "slice":
         cmd_slice(args)
     elif args.cmd == "register":
         cmd_register(args)
+    elif args.cmd == "list":
+        cmd_list(args)
 
 
 if __name__ == "__main__":

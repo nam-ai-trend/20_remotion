@@ -14,10 +14,13 @@ import {
 } from "remotion";
 import { useStep } from "../effects";
 import type {
+  DioramaArcTransfer,
   DioramaLayer,
   DioramaPhysicsSpill,
   DioramaScaleRig,
   DioramaScatterCluster,
+  DioramaSpotlightReveal,
+  DioramaStackBuild,
 } from "../types";
 
 const PX_PER_UNIT = 180; // At fov=30, camZ=11.2 -> visible height ~6.0 units (1080px / 180)
@@ -189,6 +192,16 @@ const PaperStandee3D: React.FC<{
     enterY = interpolate(slapE, [0, 1], [0.45, 0]);
     enterTiltX = interpolate(Math.min(1, u * 1.25), [0, 1], [-0.55, 0]);
     enterTiltY = interpolate(Math.min(1, u * 1.25), [0, 1], [0.35, 0]);
+  } else if (enterStyle === "stamp-drop") {
+    // Heavy vertical slam drop (padlock, stamp, gavel, barrier) with damped squash impact
+    const u = Math.min(1, steppedLocal / 7);
+    const slam = Math.pow(u, 2.2);
+    enterY = interpolate(slam, [0, 1], [2.4, 0]);
+    const impactAge = Math.max(0, steppedLocal - 7);
+    const env = Math.max(0, 1 - impactAge / 10);
+    const bounce = u >= 1 ? Math.sin(impactAge * 1.1) * squashAmp * 2.0 * env : 0;
+    enterScaleX = 1 + bounce;
+    enterScaleY = 1 - bounce;
   } else if (enterStyle === "slide-up") {
     enterY = interpolate(spr, [0, 1], [-1.5, 0]);
   } else if (enterStyle === "slide-left") {
@@ -342,12 +355,22 @@ const PaperStandee3D: React.FC<{
     planeW = boxH * aspect;
   }
 
+  // Optional 3D Y-axis hinge reveal (vault door, drawer, iron gate, ledger cover)
+  let hingeYRad = 0;
+  if (layer.hingeYFromDeg !== undefined && layer.hingeYToDeg !== undefined) {
+    const hStart = layer.hingeStartFrame ?? delay + 10;
+    const hDur = Math.max(1, layer.hingeDurationFrames ?? 22);
+    const hStepped = quantizeStep(Math.max(0, frame - hStart), fps, stepFps);
+    const hT = evalMoveEasing(Math.max(0, Math.min(1, hStepped / hDur)), "overshoot");
+    hingeYRad = (interpolate(hT, [0, 1], [layer.hingeYFromDeg, layer.hingeYToDeg]) * Math.PI) / 180;
+  }
+
   const worldX = pxToWorldX(curPxX) + enterX + loopX + jx;
   const worldY = pxToWorldY(curPxY) + enterY + loopY + jy;
   const worldZ = layer.z3d ?? ((layer.zIndex ?? 10) - 10) * 0.14;
   const rotZ = -((curRotDeg + loopRDeg + jRotDeg) * Math.PI) / 180;
   const tiltX = ((layer.tiltXDeg ?? 0) * Math.PI) / 180 + enterTiltX;
-  const tiltY = ((layer.tiltYDeg ?? 0) * Math.PI) / 180 + enterTiltY;
+  const tiltY = ((layer.tiltYDeg ?? 0) * Math.PI) / 180 + enterTiltY + hingeYRad;
   const sx = enterScaleX * exitScale * loopScaleX * kfScale * (1 + kfSquash) * (layer.flipX ? -1 : 1);
   const sy = enterScaleY * exitScale * loopScaleY * kfScale * (1 - kfSquash);
 
@@ -783,11 +806,152 @@ const PhysicsSpill3D: React.FC<{
   );
 };
 
+/**
+ * Sequential 1->2->3->4 rising/stacking build (cardboard bars, coin towers, buildings).
+ */
+const StackBuild3D: React.FC<{
+  build: DioramaStackBuild;
+  textures: Record<string, THREE.Texture>;
+  depthMats: Record<string, THREE.MeshDepthMaterial>;
+}> = ({ build, textures, depthMats }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const baseStart = build.startFrame ?? 12;
+  const stagger = build.staggerFrames ?? 9;
+  const risePx = build.risePx ?? 140;
+
+  return (
+    <group>
+      {build.items.map((item, idx) => {
+        const tex = textures[item.src];
+        if (!tex) return null;
+        const local = frame - (baseStart + idx * stagger);
+        if (local < 0) return null;
+        const stepped = quantize12fps(local, fps);
+        const u = Math.min(1, stepped / 10);
+        const e = evalMoveEasing(u, "overshoot");
+        const curY = item.y + (1 - e) * risePx;
+        const scaleY = interpolate(Math.min(1, u * 1.15), [0, 1], [0.25, 1.0]);
+        const imgW = (tex.image as HTMLImageElement | undefined)?.width || 1;
+        const imgH = (tex.image as HTMLImageElement | undefined)?.height || 1;
+        const asp = imgW / Math.max(1, imgH);
+        const boxW = (item.width ?? 220) / PX_PER_UNIT;
+        const boxH = (item.height ?? 260) / PX_PER_UNIT;
+        const pw = boxW / asp > boxH ? boxH * asp : boxW;
+        const ph = boxW / asp > boxH ? boxH : boxW / asp;
+
+        return (
+          <mesh
+            key={`${build.id}-${idx}`}
+            position={[pxToWorldX(item.x), pxToWorldY(curY), item.z3d ?? 0.25 + idx * 0.04]}
+            rotation={[0, 0, -((item.rotate ?? 0) * Math.PI) / 180]}
+            scale={[1, scaleY, 1]}
+            castShadow
+            receiveShadow
+            customDepthMaterial={depthMats[item.src]}
+          >
+            <planeGeometry args={[pw, ph]} />
+            <meshStandardMaterial map={tex} transparent alphaTest={0.45} roughness={0.92} side={THREE.DoubleSide} />
+          </mesh>
+        );
+      })}
+    </group>
+  );
+};
+
+/**
+ * 12fps stop-motion parabolic transfer (cash, cards, cups, documents flowing from A to B).
+ */
+const ArcTransfer3D: React.FC<{
+  transfer: DioramaArcTransfer;
+  textures: Record<string, THREE.Texture>;
+  depthMats: Record<string, THREE.MeshDepthMaterial>;
+}> = ({ transfer, textures, depthMats }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const tex = textures[transfer.src];
+  if (!tex) return null;
+
+  const count = Math.max(1, transfer.count ?? 4);
+  const startF = transfer.startFrame ?? 15;
+  const stagger = transfer.staggerFrames ?? 10;
+  const travel = Math.max(8, transfer.travelFrames ?? 24);
+  const arcH = transfer.arcHeightPx ?? 170;
+  const sizeBox = (transfer.sizePx ?? 140) / PX_PER_UNIT;
+  const imgW = (tex.image as HTMLImageElement | undefined)?.width || 1;
+  const imgH = (tex.image as HTMLImageElement | undefined)?.height || 1;
+  const asp = imgW / Math.max(1, imgH);
+  const pw = asp >= 1 ? sizeBox : sizeBox * asp;
+  const ph = asp >= 1 ? sizeBox / asp : sizeBox;
+
+  return (
+    <group>
+      {Array.from({ length: count }).map((_, idx) => {
+        const local = frame - (startF + idx * stagger);
+        if (local < 0) return null;
+        if (transfer.fadeOutAtEnd && local > travel + 6) return null;
+        const stepped = quantize12fps(local, fps);
+        const u = Math.max(0, Math.min(1, stepped / travel));
+        const x = interpolate(u, [0, 1], [transfer.fromX, transfer.toX]);
+        const y = interpolate(u, [0, 1], [transfer.fromY, transfer.toY]) - Math.sin(u * Math.PI) * arcH;
+        const rot = ((u - 0.5) * 32 + idx * 7) * (Math.PI / 180);
+        const endScale =
+          transfer.fadeOutAtEnd && local > travel
+            ? interpolate(local - travel, [0, 6], [1, 0], { extrapolateRight: "clamp" })
+            : 1;
+        if (endScale <= 0.02) return null;
+        return (
+          <mesh
+            key={`${transfer.id}-${idx}`}
+            position={[pxToWorldX(x), pxToWorldY(y), (transfer.z3d ?? 0.55) + idx * 0.02]}
+            rotation={[0, 0, -rot]}
+            scale={[endScale, endScale, 1]}
+            castShadow
+            receiveShadow
+            customDepthMaterial={depthMats[transfer.src]}
+          >
+            <planeGeometry args={[pw, ph]} />
+            <meshStandardMaterial map={tex} transparent alphaTest={0.45} roughness={0.92} side={THREE.DoubleSide} />
+          </mesh>
+        );
+      })}
+    </group>
+  );
+};
+
+/**
+ * Sweeping studio spotlight that moves to highlight a key narrative object on beat.
+ */
+const SpotlightReveal3D: React.FC<{ reveal: DioramaSpotlightReveal }> = ({ reveal }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const startF = reveal.startFrame ?? 18;
+  const dur = Math.max(6, reveal.durationFrames ?? 20);
+  const stepped = quantize12fps(Math.max(0, frame - startF), fps);
+  const u = Math.max(0, Math.min(1, stepped / dur));
+  const e = evalMoveEasing(u, "cubic");
+  const curX = interpolate(e, [0, 1], [reveal.fromX ?? 960, reveal.targetX]);
+  const curY = interpolate(e, [0, 1], [reveal.fromY ?? 240, reveal.targetY]);
+  const intensity = (reveal.intensity ?? 24) * interpolate(Math.min(1, u * 1.5), [0, 1], [0.25, 1.0]);
+
+  return (
+    <pointLight
+      position={[pxToWorldX(curX), pxToWorldY(curY), 2.8]}
+      intensity={intensity}
+      distance={11}
+      color={reveal.color ?? "#FFE08A"}
+    />
+  );
+};
+
 export interface DioramaStage3DProps {
   layers: DioramaLayer[];
   scaleRig?: DioramaScaleRig;
   scatterClusters?: DioramaScatterCluster[];
   physicsSpills?: DioramaPhysicsSpill[];
+  stackBuilds?: DioramaStackBuild[];
+  arcTransfers?: DioramaArcTransfer[];
+  spotlightReveal?: DioramaSpotlightReveal;
   lightingPreset?: "warm-theater" | "moody-studio" | "topdown-desk" | "night-lamp";
   floorY?: number;
   backWallZ?: number;
@@ -802,6 +966,9 @@ const Stage3DContents: React.FC<DioramaStage3DProps> = ({
   scaleRig,
   scatterClusters,
   physicsSpills,
+  stackBuilds,
+  arcTransfers,
+  spotlightReveal,
   lightingPreset = "warm-theater",
   floorY = -2.35,
   backWallZ = -1.65,
@@ -819,8 +986,10 @@ const Stage3DContents: React.FC<DioramaStage3DProps> = ({
     }
     scatterClusters?.forEach((c) => list.push(...c.srcs));
     physicsSpills?.forEach((p) => list.push(...p.srcs));
+    stackBuilds?.forEach((b) => b.items.forEach((i) => list.push(i.src)));
+    arcTransfers?.forEach((a) => list.push(a.src));
     return list;
-  }, [layers, scaleRig, scatterClusters, physicsSpills]);
+  }, [layers, scaleRig, scatterClusters, physicsSpills, stackBuilds, arcTransfers]);
 
   const textures = useLoadedTextures(allSrcs);
   const depthMats = useDepthMaterials(textures);
@@ -889,6 +1058,19 @@ const Stage3DContents: React.FC<DioramaStage3DProps> = ({
         {physicsSpills?.map((spill) => (
           <PhysicsSpill3D key={spill.id} spill={spill} textures={textures} depthMats={depthMats} />
         ))}
+
+        {/* Sequential rising/stacking builds (bars, coins, buildings) */}
+        {stackBuilds?.map((build) => (
+          <StackBuild3D key={build.id} build={build} textures={textures} depthMats={depthMats} />
+        ))}
+
+        {/* 12fps parabolic item transfers (money, cards, cups) */}
+        {arcTransfers?.map((tr) => (
+          <ArcTransfer3D key={tr.id} transfer={tr} textures={textures} depthMats={depthMats} />
+        ))}
+
+        {/* Sweeping studio spotlight highlight */}
+        {spotlightReveal && <SpotlightReveal3D reveal={spotlightReveal} />}
 
         {/* 3D shadow-casting paper cutout standees */}
         {layers.map((layer) => (
