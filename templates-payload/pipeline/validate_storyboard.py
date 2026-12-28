@@ -196,9 +196,19 @@ def check_comic_puppets_ts(ts_path: Path) -> List[str]:
 
 
 def check_diorama_craft_ts(ts_path: Path) -> List[str]:
-    """Warn if a pure-code collage_diorama scene lacks 3D craft motion or Hero Scale sizing."""
+    """Warn if a Vox diorama episode uses legacy 2D PPT scenes, sparse density, or insufficient contextual motion."""
     text = ts_path.read_text(encoding="utf-8")
     warns: List[str] = []
+
+    # 1. Discourage legacy 2D PPT scenes in VoxCollageEpisode
+    if "VoxCollageEpisode" in text or "collage_diorama" in text:
+        for legacy in ("collage_split", "collage_chart", "collage_board", "collage_hero"):
+            if re.search(rf'type\s*:\s*["\']{legacy}["\']', text):
+                warns.append(
+                    f"[legacy-2d-ppt-scene] Found `{legacy}` — use 100% 3D `collage_diorama` (`use3dStage: true`) "
+                    "with physical cardboard props/scaleRig/physicsSpills instead of flat 2D PPT cuts."
+                )
+
     pos = 0
     while True:
         idx = text.find("collage_diorama", pos)
@@ -225,14 +235,25 @@ def check_diorama_craft_ts(ts_path: Path) -> List[str]:
             sid = id_m.group(1) if id_m else f"offset-{start}"
             has_video = bool(re.search(r'\bbgVideoSrc\s*:', block))
             if not has_video:
-                has_motion = bool(
-                    re.search(r'\b(keyframes|scaleRig|physicsSpills|moveToX|moveToY|rotateTo)\s*:', block)
+                motion_hits = len(
+                    re.findall(r'\b(keyframes|scaleRig|physicsSpills|moveToX|moveToY|rotateTo)\s*:', block)
                 )
-                if not has_motion:
+                if motion_hits == 0:
                     warns.append(
                         f"[static-diorama] `{sid}` has no keyframes/scaleRig/physicsSpills/travel motion — avoid flat static scenes."
                     )
+                elif motion_hits < 2:
+                    warns.append(
+                        f"[sparse-diorama-motion] `{sid}` has only {motion_hits} motion cue — aim for 2-3 purposeful context-matched story actions per scene."
+                    )
                 has_scale_rig = bool(re.search(r'\bscaleRig\s*:', block))
+                layer_count = len(re.findall(r'\bsrc\s*:', block))
+                min_layers = 3 if has_scale_rig else 5
+                if layer_count < min_layers:
+                    warns.append(
+                        f"[low-diorama-density] `{sid}` has only {layer_count} layer props (< {min_layers}). "
+                        "Fill 75%+ of the stage with architectural backdrop + Hero Scale leads + 4-6 contextual foreground/midground props."
+                    )
                 heights = [int(h) for h in re.findall(r'\bheight\s*:\s*(\d+)', block)]
                 if not has_scale_rig and heights and max(heights) < 520:
                     warns.append(

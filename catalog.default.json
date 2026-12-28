@@ -20,14 +20,14 @@
     {
       "code": "#02",
       "id": "vox-collage",
-      "version": "3.0.0",
+      "version": "3.1.0",
       "name": "Vox 종이 컷아웃 & 3D 코드 디오라마",
-      "summary": "Three.js 3D 코드 무대(물리 조명·실루엣 그림자·관절 저울 리깅·물리 쏟아짐), Hero Scale 60~80%, 대사 1:1 Beat-Lock & Hold 안무, 38종 공용 컷아웃 에셋 + 크로마그린 팩 자동 슬라이서",
+      "summary": "100% Three.js 3D 코드 무대(구형 2D PPT 씬 금지, 75%+ 3단 공간 밀도, Hero Scale 60~80%, 씬당 2~3개 문맥 스토리 액션 + Hold, 38종 공용 컷아웃 에셋 + 크로마그린 팩 자동 슬라이서)",
       "fps": 30,
       "genres": ["economy", "business", "finance", "trend"],
       "keywords": ["경제", "금융", "기업", "트렌드", "디오라마", "콜라주"],
-      "scenes": ["collage_diorama", "collage_hero", "collage_board", "collage_split", "collage_chart"],
-      "requiresAssets": "optional_flow_or_byoa",
+      "scenes": ["collage_diorama"],
+      "requiresAssets": "required_flow_or_byoa",
       "recommendedTts": "qwen3-pinokio",
       "samplePrompt": "#02 vox-collage 템플릿으로 '스타벅스가 원두 가격을 지배하는 법' 영상을 만들어 줘."
     },

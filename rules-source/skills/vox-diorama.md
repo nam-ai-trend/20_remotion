@@ -1,78 +1,69 @@
 ---
 name: vox-diorama
-description: Produce Vox-style handcrafted paper-cutout & corrugated cardboard stop-motion videos using the `vox-collage` Remotion cartridge (`collage_diorama` with Three.js `DioramaStage3D` + optional `collage_hero/board/split/chart` for data cuts). Enforces Hero Scale (60-80% screen height), tactile 6fps/12fps craft stop-motion choreography (multi-stage keyframes, snap-anticipation/overshoot easing, brass-pin pivotOffset, physics spills & articulated rigs), persistent shared asset library (`public/shared/vox-assets/` + `ref/vox-diorama/ASSETS.md`), Master Style Bible (`--ref`) lock, and chroma-green pack auto-slicing via `pipeline/vox_asset_lib.py`.
+description: Produce Vox-style handcrafted 3D paper-cutout & corrugated cardboard stop-motion videos using the `vox-collage` Remotion cartridge (100% `collage_diorama` with Three.js `DioramaStage3D` — NO flat 2D PPT `collage_split/chart/board/hero` scenes). Enforces Starbucks-reference 75%+ 3-depth stage density (architectural backdrop + Hero Scale 60-80% leads + 4-6 contextual foreground/midground props), purposeful context-matched 2-3 beat story choreography per scene (no frozen stills, no manic infinite wobble), persistent shared asset library (`public/shared/vox-assets/` + `ref/vox-diorama/ASSETS.md`), Master Style Bible (`--ref`) lock, and chroma-green pack auto-slicing via `pipeline/vox_asset_lib.py`.
 ---
 
-# Vox Paper-Cutout Diorama 제작 스킬 (`vox-diorama` v3.0)
+# Vox Paper-Cutout 3D Diorama 제작 스킬 (`vox-diorama` v3.1)
 
 - **골든 스타일 레퍼런스**: `ref/vox-diorama/master_style_bible.png` + `ref/vox-diorama/STYLE_GUIDE.md`
-- **골든 비주얼/스케일 목표 영상**: `out/VoxDioramaCoffeeDemo.mp4`
+- **골든 비주얼/밀도/모션 목표 영상**: `starbucks-vox-3min.mp4` / `out/VoxDioramaCoffeeDemo.mp4`
 - **표준 코드 엔진 데모**: `src/data/demoVoxCodeCoffee.ts` (`VoxCodeCoffeeDemo`)
 - **공용 에셋 도감 (스토리보드 작성 전 필독 SSOT)**: `ref/vox-diorama/ASSETS.md`
 - **공용 에셋 저장소**: `public/shared/vox-assets/` (`backgrounds/`, `characters/`, `props/`, `icons/`)
 
+---
+
 ## 핵심 철칙
-1. **공용 에셋 도감 선조회 & 누적 재사용 (Asset-First Reuse)**:
-   - 복스 스타일 스토리보드를 짜기 전에 **반드시 `ref/vox-diorama/ASSETS.md`를 먼저 읽는다.**
-   - 이미 저장된 빈 무대(`stage_*`), 캐릭터, 소품, 아이콘은 `shared/vox-assets/<category>/<id>.png` 경로로 **여러 씬·여러 에피소드에서 적극 재사용**한다 (`validate_storyboard.py` 자동 허용).
-   - 도감에 없는 에셋만 Google Flow CLI (`flow`)로 추가 생성해 공용 저장소에 적재한다.
-2. **마스터 에셋시트 Style Lock 유지 (분리하지 않음)**:
-   - `ref/vox-diorama/master_style_bible.png`는 **잘라내지 않고 화풍·팔레트 통일용 `--ref` 기준으로 그대로 유지**한다.
-3. **크로마그린 멀티 에셋 팩 생성 → 자동 슬라이싱·적재**:
-   - 씬마다 16:9 통이미지나 AI 통영상(`i2v`)을 뽑지 않는다.
-   - 필요한 신규 캐릭터·소품·아이콘은 **16:9 순수 크로마그린(`#00FF00`) 배경 위에 3×2(6개) 또는 4×2(8개) 그리드 팩**으로 묶어 한 번에 생성 → `pipeline/vox_asset_lib.py slice`로 자동 누끼·디스필·저장·`ASSETS.md` 등록까지 한 번에 끝낸다.
-4. **Three.js 3D 코드 모션그래픽 (`use3dStage: true`) + Hero Scale 60~80% 강제**:
-   - 모든 `collage_diorama` 씬은 **`use3dStage: true` (`DioramaStage3D`)**를 기본으로 사용해 물리 스튜디오 조명·알파 실루엣 그림자·다층 깊이(`z3d`)를 구현한다.
-   - **Hero Scale 룰 (작아 보임 금지)**: 메인 인물·핵심 오브젝트는 반드시 **화면 높이의 60~80% (`height: 620~820px` 또는 `scaleRig.scale >= 1.35`)**로 큼직하게 배치하고, 상호작용 대상(손님↔카운터↔손, 저울 접시↔소품)을 밀착시킨다.
-   - **바닥 소품 절제**: `scatterClusters`는 씬당 **4~12개 이내**로 절제해 주연 시선을 방해하지 않는다.
-5. **대사 1:1 스토리-싱크 & 묵직한 정지(Beat-Lock & Hold) 원칙**:
-   - **무한 흔들림(촐싹거림) 금지**: 캐릭터와 가구에 끝없이 반복되는 좌우 흔들림(`walk`/`breathe-act` 무한 루프, 높은 `flutter`)을 금지한다. 캐릭터는 이동·동작이 끝나면 반드시 `motionEndFrame`으로 루프를 끄고 묵직하게 정지(Hold, `flutter: 0.04~0.08`)한다.
-   - **대사 1마디 = 스토리 액션 1개 (Beat-Lock)**: 모든 핵심 액션(손 낚아채기, 저울 낙하, 서랍 1차·2차 분출, 동전 강조)의 `delayFrames`·`keyframes`·`tiltStartFrame`·`startFrame`을 실제 나레이션/자막 타임코드에 1:1로 맞춘다.
-   - **묵직한 무대 카메라**: 디오라마 무대는 `panX: 0, panY: 0, zoomTo: 1.015`의 정적 프로시니엄을 기본으로 삼아 스토리 액션에 시선을 집중한다.
-   - **타격감 코드 모션 기법**:
-     - 다단계 연기 `keyframes` + `moveEasing: "snap-anticipation" | "overshoot"` + `pivotOffset`(발바닥 `[0, -0.46]`, 어깨 `[-0.45, 0]`).
-     - 물리 & 리깅: `scaleRig`(예비 들림 → 묵직한 낙하 → 감쇠 바운스 + 접시 관성 스윙), `physicsSpills`(중력·바운스·적층).
-6. **보조 에디토리얼 씬 & PPT 박스 금지**:
-   - 데이터·수치·비교가 꼭 필요한 컷에만 2D 코드 씬(`collage_hero`, `collage_split`, `collage_chart`, `collage_board`)을 보조로 사용한다.
-   - 디오라마 씬에는 큰 텍스트 박스를 붙이지 않고 **종이 상황극 + 하단 자막 + 선택적 빨간 압정 `pinNote` 0~1개(10자 이내)**로만 전달한다.
+
+### 1. 100% 3D 디오라마 무대 (`collage_diorama` + `use3dStage: true`) — 구형 2D PPT 씬 금지!
+- **절대 `collage_split`, `collage_chart`, `collage_board`, `collage_hero` 같은 구형 2D PPT 씬을 쓰지 않는다.**
+- 비교·수치·매출·성적표 컷도 2D 가로 막대그래프나 50:50 분할 화면 대신, **100% `collage_diorama` (`use3dStage: true`) 무대 위에서 물리 소품으로 표현**한다:
+  - 비교 컷 → 골판지 양팔 저울(`scaleRig`) + 양쪽 접시에 쌓이는 동전/건물/카드 더미
+  - 수치·성적표 컷 → 책상 위 3D 골판지 막대기 스택 + 입체 장부 + 쏟아지는 금화(`physicsSpills`)
+  - 잠금/제약 컷 → 골판지 금고문 + 철창 + 자물쇠 + 벽시계/달력
+
+### 2. 화면 밀도 75~85% 3단 공간 구성 (Starbucks 레퍼런스 기준 — 빈 화면 금지!)
+- **빈 평면 바닥(`stage_topdown_desk`) 위에 소품 2개만 덩그러니 띄우는 휑한 구도 절대 금지!**
+- 모든 `collage_diorama` 씬은 반드시 **3단 깊이(`z3d`)로 화면의 75~85%를 꽉 채운다**:
+  1. **공간 배경 레이어 (`z3d: -0.6 ~ -0.2`)**: 창문·벽면·금고문·선반·책상·도시 블록 등 입체 공간감이 있는 무대 배경.
+  2. **주연 레이어 (`z3d: 0.0 ~ 0.3`, Hero Scale 60~80%)**: 메인 캐릭터·핵심 오브젝트 **2~3개** (`height: 620~820px` 또는 `scaleRig.scale >= 1.35`).
+  3. **맥락 소품 레이어 (`z3d: 0.35 ~ 0.8`, 최소 4~6개)**: 주제를 설명하는 실물 골판지 소품(카운터, 포스기, 벽시계, 달력, 책상 램프, 선반 컵, 계산기, 톱니바퀴, 구겨진 종이, 동전 더미 등)을 전경·중경에 조밀하게 배치해 시선이 머무는 디테일을 만든다. (`layers` 최소 5개 이상 권장; `scaleRig` 포함 시 최소 4개 이상).
+
+### 3. 문맥에 맞는 목적성 있는 스토리 모션 (정지 화보 금지 × 과도한 무한 흔들림 금지)
+- **"과하게 흔들리지 말라"는 것은 "가만히 멈춰 있으라"는 뜻이 아니다!**
+- **매 씬(`5~7초`)마다 나레이션 문맥과 1:1로 맞물리는 최소 2~3개의 목적성 있는 스토리 액션**을 반드시 부여한다:
+  - **Beat 1 (진입/세팅, `0.0~1.2s`)**: 주연 소품이나 캐릭터가 목적을 갖고 등장(위에서 묵직하게 착지, 옆에서 걸어와 정지, 카운터 위로 컵이 쓱 밀려옴) 후 `motionEndFrame`으로 안정 정지.
+  - **Beat 2 (문맥 핵심 사건, `1.5~4.0s`)**: 대사 핵심어 타이밍에 정확히 맞춰 물리 변화 발생:
+    - 돈이 쌓임/흘러넘침 → `physicsSpills`로 동전·지폐·카드 쏟아짐 또는 골판지 막대/동전 탑 순차 상승
+    - 비교/불균형 → `scaleRig` 예비 들림 → 묵직한 기울어짐 + 접시 관성 스윙
+    - 잠금/차단/경고 → 자물쇠 쾅 낙하(`snap-anticipation`), 달력 X표시 팝업, 램프/번개 강조 점등
+    - 인물 상호작용 → 손이 뻗어 낚아채기/건네기(`pivotOffset` 어깨/발바닥 회전 + `overshoot`), 고개 끄덕임
+  - **Beat 3 (마무리 잔향, `4.0s~끝`)**: 핵심 수치·결론을 담은 빨간 압정 `pinNote`(10자 이내)가 톡 꽂히고, 화면 전체는 안정적으로 Hold(`flutter: 0.04~0.08`, 정적 프로시니엄 카메라 `zoomTo: 1.02`).
+- **금지 사항**: 이유 없이 씬 내내 캐릭터·가구가 좌우로 촐싹거리는 무한 루프(`walk`/`breathe-act` 무한 반복)와, 반대로 5초 동안 아무 일도 안 일어나는 완전 정지 씬 모두 금지.
+
+### 4. 공용 에셋 도감 선조회 & 크로마그린 팩 자동 슬라이싱
+- 스토리보드를 짜기 전에 반드시 `ref/vox-diorama/ASSETS.md`를 먼저 읽어 공용 무대·캐릭터·소품을 적극 재사용한다.
+- 도감에 없는 **주제 핵심 소품·캐릭터·공간 배경**은 반드시 `ref/vox-diorama/master_style_bible.png`를 `--ref`로 걸고 Flow CLI 3×2 또는 4×2 크로마그린(`#00FF00`) 팩으로 생성 → `pipeline/vox_asset_lib.py slice`로 자동 누끼·디스필·`ASSETS.md` 등록한다.
+
+---
 
 ## 제작 절차
-1. **에셋 도감 확인 (`ref/vox-diorama/ASSETS.md`)**:
-   - 먼저 `ref/vox-diorama/ASSETS.md`를 읽어 재사용 가능한 빈 무대(`stage_*`), 캐릭터, 소품, 아이콘을 파악한다.
-2. **스토리보드 설계 (Hero Scale + 다단계 코드 안무)**:
-   - 씬당 `5~7초` 표준. 각 씬을 **빈 무대 1장 + Hero Scale(60~80%) 주연 2~4개 + 다단계 `keyframes` / `scaleRig` / `physicsSpills` 안무**로 설계한다.
-   - 씬별 자막은 `2~3초` 단위, 한 줄~두 줄 이내로 분할하고 핵심어 1개만 `highlights` 지정.
-3. **부족한 에셋만 크로마그린 팩으로 생성 & 슬라이싱·등록**:
-   - **Step 3a. Flow CLI로 3×2 또는 4×2 크로마그린 팩 생성** (`--ref ref/vox-diorama/master_style_bible.png` 필수):
-     ```bash
-     GFLOW_CLI_UPDATE_CHECK=0 flow image i2i \
-       "A clean 3x2 grid asset pack sheet on a flat solid pure neon chroma-key green (#00FF00) background, with wide empty green margins between all 6 items, NO grid lines, NO borders, NO text, NO labels, NO drop shadows on the green background. Same handcrafted corrugated cardboard and newsprint paper-cutout style and 5-color palette as the reference style bible. Top row (left to right): (1) ..., (2) ..., (3) .... Bottom row (left to right): (4) ..., (5) ..., (6) ...." \
-       --ref ref/vox-diorama/master_style_bible.png \
-       --aspect 16:9 -n 1 --model nano2 \
-       --out-file public/<ep>/pack_01.png --json
-     ```
-   - **Step 3b. JSON 스펙 작성 후 자동 슬라이싱 & `ASSETS.md` 등록**:
-     ```bash
-     /usr/bin/python3 pipeline/vox_asset_lib.py slice \
-       --sheet public/<ep>/pack_01.png \
-       --spec episodes/<ep>/pack_01_spec.json \
-       --rim-px 4
-     ```
-   - 단일 배경/빈 무대를 추가할 때는 `register` 서브커맨드 사용:
-     ```bash
-     /usr/bin/python3 pipeline/vox_asset_lib.py register \
-       --file public/shared/vox-assets/backgrounds/stage_custom.png \
-       --id stage_custom --category backgrounds \
-       --description "빈 무대 설명" \
-       --tags "빈 무대, ..." --source ep-slug
-     ```
-4. **에피소드 데이터 작성 & 검증**:
-   - `src/data/<ep>.ts`에 `VoxCollageEpisode` 작성 및 `src/Root.tsx`에 `<Composition>` 등록.
-   - 검증 3종:
-     ```bash
-     /usr/bin/python3 pipeline/validate_storyboard.py --ts-episode src/data/<ep>.ts
-     pnpm typecheck
-     printf "n\n" | npx remotion bundle src/index.ts --out-dir build --quiet
-     ```
+1. **에셋 도감 확인 (`ref/vox-diorama/ASSETS.md`)**: 재사용 가능한 입체 무대·캐릭터·맥락 소품 파악.
+2. **스토리보드 설계 (100% `collage_diorama` + 75% 밀도 + 씬당 2~3개 문맥 액션)**:
+   - 씬당 `5~7초` 표준. 각 씬마다 **입체 무대 1 + Hero Scale 주연 2~3 + 맥락 소품 4~6 + 나레이션 타임코드에 맞춘 2~3단계 `keyframes` / `scaleRig` / `physicsSpills`**를 설계한다.
+   - 자막은 `2~3초` 단위, 1~2줄 이내로 분할하고 핵심어 1개만 `highlights` 지정.
+3. **부족한 주제 소품 크로마그린 팩 생성 & 슬라이싱 (`pipeline/vox_asset_lib.py`)**:
+   ```bash
+   python3 pipeline/vox_asset_lib.py slice \
+     --sheet public/<ep>/pack_01.png \
+     --spec episodes/<ep>/pack_01_spec.json \
+     --rim-px 4
+   ```
+4. **에피소드 데이터 작성 & 정적 QA 검증**:
+   ```bash
+   python3 pipeline/validate_storyboard.py --ts-episode src/data/<ep>.ts
+   pnpm typecheck
+   printf "n\n" | npx remotion bundle src/index.ts --out-dir build --quiet
+   ```
 5. **프레임 육안 QA → 렌더**:
-   - 전 씬 대표 프레임 + 액션 피크 프레임을 눈으로 확인해 **메인 피사체 크기(60~80%)·누끼 품질·실루엣 그림자·키프레임 동작·자막 가독성**을 검수한 뒤 `npx remotion render` 실행.
+   - 전 씬 대표 프레임 + 액션 피크 프레임을 눈으로 확인해 **화면 밀도(빈 공간 없이 75%+ 채움)·Hero Scale(60~80%)·문맥 모션 변화·누끼 품질·자막 가독성**을 검수한 뒤 `npx remotion render` 실행.
