@@ -5,6 +5,7 @@ import {
   CrumpledPaperBg,
   CutoutProp,
   DoodleCircle,
+  fitStickerFontSize,
   NewsprintStrip,
   popHex,
   tornClip,
@@ -207,10 +208,13 @@ export const CollageBoard: React.FC<{ scene: CollageBoardScene }> = ({ scene }) 
             <div
               style={{
                 fontFamily: T.fonts.display,
-                fontSize: 66,
+                fontSize: fitStickerFontSize(scene.bigStickerValue, 66, 26),
                 fontWeight: 900,
                 letterSpacing: "-0.04em",
                 lineHeight: 1.0,
+                maxWidth: "90%",
+                textAlign: "center",
+                wordBreak: "keep-all",
                 color: scene.accent === "red" ? T.white : T.ink,
               }}
             >

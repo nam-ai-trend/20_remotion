@@ -4,6 +4,7 @@ import {
   BrushSplash,
   CrumpledPaperBg,
   CutoutProp,
+  fitStickerFontSize,
   popHex,
   tornClip,
 } from "../effects";
@@ -218,10 +219,12 @@ export const CollageChart: React.FC<{ scene: CollageChartScene }> = ({ scene }) 
           <div
             style={{
               fontFamily: T.fonts.display,
-              fontSize: 88,
+              fontSize: fitStickerFontSize(scene.stickerValue, 84, 30),
               fontWeight: 900,
               letterSpacing: "-0.04em",
-              lineHeight: 0.96,
+              lineHeight: 0.98,
+              maxWidth: "90%",
+              wordBreak: "keep-all",
               color: scene.stickerColor === "red" ? T.white : T.ink,
             }}
           >

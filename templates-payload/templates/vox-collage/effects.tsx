@@ -25,59 +25,86 @@ export const useStep = (stepFps = 6): number => {
 };
 
 /**
- * Tactile crumpled paper background with gentle 2.5fps micro-shift
- * (NO jarring 180-degree flips!). Uses subtle vignette for editorial depth.
+ * Auto-fit sticker headline font size so long Korean values (e.g. "458,400원", "연 $222.2M")
+ * never overflow outside a circular sticker badge.
+ */
+export const fitStickerFontSize = (text: string, maxPx = 88, minPx = 30): number => {
+  const len = (text || "").trim().length;
+  if (len <= 3) return maxPx;
+  if (len <= 4) return Math.round(maxPx * 0.84);
+  if (len <= 6) return Math.round(maxPx * 0.64);
+  if (len <= 8) return Math.round(maxPx * 0.50);
+  if (len <= 10) return Math.round(maxPx * 0.42);
+  return Math.max(minPx, Math.round(maxPx * 0.36));
+};
+
+/**
+ * Clean matte tabletop studio backdrop matched to the Starbucks Vox 3D diorama aesthetic:
+ * - Deep slate-navy matte tabletop (#1E2936 -> #111822) for dark/charcoal scenes
+ * - Deep forest-slate matte tabletop (#1A2D27 -> #0F1A17) for green scenes
+ * - Clean warm studio archival mat (#ECE3D2 -> #D8CCB6) for cream scenes (zero messy wrinkles, zero 404 image deps)
  */
 export const CrumpledPaperBg: React.FC<{ tone: CollageBgTone; seed?: string }> = ({
   tone,
   seed = "bg",
 }) => {
   const step = useStep(2.5);
-  // Subtle micro-drift (±14px, ±0.35deg) — feels like real paper under a rostrum camera
-  const baseX = (random(`${seed}-bx`) - 0.5) * 40;
-  const baseY = (random(`${seed}-by`) - 0.5) * 30;
-  const dx = baseX + (random(`${seed}-x-${step}`) - 0.5) * 28;
-  const dy = baseY + (random(`${seed}-y-${step}`) - 0.5) * 24;
-  const dr = (random(`${seed}-r-${step}`) - 0.5) * 0.7;
+  const dx = (random(`${seed}-x-${step}`) - 0.5) * 10;
+  const dy = (random(`${seed}-y-${step}`) - 0.5) * 8;
 
   const isCharcoal = tone === "charcoal";
-  const src =
-    tone === "green" ? "shared/vox-diorama/paper_green.jpg" : "shared/vox-diorama/paper_cream.jpg";
+  const isGreen = tone === "green";
+
+  const surfaceGradient = isCharcoal
+    ? "radial-gradient(ellipse 88% 78% at 50% 42%, #243242 0%, #18222D 54%, #0E141C 100%)"
+    : isGreen
+      ? "radial-gradient(ellipse 88% 78% at 50% 42%, #203730 0%, #152621 56%, #0D1714 100%)"
+      : "radial-gradient(ellipse 88% 78% at 50% 44%, #F2EAD9 0%, #E5DAC4 58%, #D4C5AA 100%)";
+
+  const keyLight = isCharcoal || isGreen
+    ? "radial-gradient(ellipse 64% 52% at 50% 24%, rgba(255, 228, 178, 0.09) 0%, transparent 72%)"
+    : "radial-gradient(ellipse 66% 54% at 50% 22%, rgba(255, 250, 238, 0.52) 0%, transparent 72%)";
+
+  const vignette = isCharcoal || isGreen
+    ? "radial-gradient(ellipse at center, transparent 48%, rgba(4, 7, 12, 0.58) 100%)"
+    : "radial-gradient(ellipse at center, transparent 58%, rgba(28, 22, 14, 0.20) 100%)";
+
+  const filterId = `vox-matte-grain-${seed.replace(/[^a-zA-Z0-9_-]/g, "")}`;
 
   return (
     <AbsoluteFill
       style={{
-        backgroundColor: tone === "green" ? T.green : isCharcoal ? T.charcoal : T.cream,
+        background: surfaceGradient,
         overflow: "hidden",
       }}
     >
-      <Img
-        src={staticFile(src)}
+      {/* Warm overhead studio key light */}
+      <AbsoluteFill style={{ background: keyLight, pointerEvents: "none" }} />
+
+      {/* Subtle matte tabletop micro-grain (2.5fps tactile craft feel, zero 404 external assets) */}
+      <svg
+        width="100%"
+        height="100%"
         style={{
           position: "absolute",
-          inset: -60,
-          width: "calc(100% + 120px)",
-          height: "calc(100% + 120px)",
-          objectFit: "cover",
-          transform: `translate(${dx}px, ${dy}px) rotate(${dr}deg)`,
-          filter: isCharcoal
-            ? "invert(1) contrast(1.35) brightness(0.85)"
-            : tone === "green"
-              ? "contrast(1.06) brightness(0.92)"
-              : "contrast(0.96) brightness(1.02)",
-          opacity: isCharcoal ? 0.14 : 0.94,
-          mixBlendMode: isCharcoal ? "screen" : "normal",
-        }}
-      />
-      {/* Subtle editorial vignette to frame focus */}
-      <AbsoluteFill
-        style={{
-          background: isCharcoal
-            ? "radial-gradient(ellipse at center, transparent 52%, rgba(0,0,0,0.48) 100%)"
-            : "radial-gradient(ellipse at center, transparent 58%, rgba(16,16,18,0.16) 100%)",
+          inset: -16,
+          width: "calc(100% + 32px)",
+          height: "calc(100% + 32px)",
+          transform: `translate(${dx}px, ${dy}px)`,
+          opacity: isCharcoal || isGreen ? 0.065 : 0.055,
+          mixBlendMode: isCharcoal || isGreen ? "screen" : "multiply",
           pointerEvents: "none",
         }}
-      />
+      >
+        <filter id={filterId}>
+          <feTurbulence type="fractalNoise" baseFrequency="0.78" numOctaves="3" stitchTiles="stitch" />
+          <feColorMatrix type="saturate" values="0" />
+        </filter>
+        <rect width="100%" height="100%" filter={`url(#${filterId})`} />
+      </svg>
+
+      {/* Studio depth vignette */}
+      <AbsoluteFill style={{ background: vignette, pointerEvents: "none" }} />
     </AbsoluteFill>
   );
 };
