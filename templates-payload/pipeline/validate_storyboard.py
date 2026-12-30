@@ -15,7 +15,7 @@ import re
 import sys
 from collections import defaultdict
 from pathlib import Path
-from typing import Any, Dict, List, Set
+from typing import Any, Dict, List, Set, Tuple
 
 KILLER_3D_MODULES = {"killer_3d_globe", "killer_3d_evidence", "killer_3d_archive"}
 DEFAULT_REUSABLE_ASSETS: Set[str] = {
@@ -195,20 +195,38 @@ def check_comic_puppets_ts(ts_path: Path) -> List[str]:
     return errs
 
 
-def check_diorama_craft_ts(ts_path: Path) -> List[str]:
-    """Warn if a Vox diorama episode uses legacy 2D PPT scenes, sparse density, or insufficient contextual motion."""
+def check_diorama_craft_ts(
+    ts_path: Path,
+) -> Tuple[List[str], List[str], Dict[str, Any]]:
+    """
+    Hard-Fail + Warning validator for #02 vox-collage episodes, plus automatic
+    Worst-Case QA target extraction (opening scene, bottom-3 lowest density scenes,
+    and top-2 longest subtitle lines).
+    """
     text = ts_path.read_text(encoding="utf-8")
+    errs: List[str] = []
     warns: List[str] = []
+    qa_targets: Dict[str, Any] = {}
 
-    # 1. Discourage legacy 2D PPT scenes in VoxCollageEpisode
-    if "VoxCollageEpisode" in text or "collage_diorama" in text:
-        for legacy in ("collage_split", "collage_chart", "collage_board", "collage_hero"):
-            if re.search(rf'type\s*:\s*["\']{legacy}["\']', text):
-                warns.append(
-                    f"[legacy-2d-ppt-scene] Found `{legacy}` — use 100% 3D `collage_diorama` (`use3dStage: true`) "
-                    "with physical cardboard props/scaleRig/physicsSpills instead of flat 2D PPT cuts."
-                )
+    is_vox = "VoxCollageEpisode" in text or "collage_diorama" in text
+    if not is_vox:
+        return errs, warns, qa_targets
 
+    fps_m = re.search(r'\bfps\s*:\s*(\d+)', text)
+    fps = int(fps_m.group(1)) if fps_m else 30
+
+    # 1. Hard-Fail: legacy 2D PPT scenes are FORBIDDEN (100% 3D collage_diorama)
+    for legacy in ("collage_split", "collage_chart", "collage_board", "collage_hero"):
+        for m in re.finditer(rf'type\s*:\s*["\']{legacy}["\']', text):
+            lineno = text.count("\n", 0, m.start()) + 1
+            errs.append(
+                f"[legacy-2d-ppt-scene] Line {lineno}: `{legacy}` is FORBIDDEN. "
+                "Use 100% 3D `collage_diorama` (`use3dStage: true`) with physical cardboard props/scaleRig/stackBuilds/physicsSpills."
+            )
+
+    # 2. Scan every collage_diorama scene block
+    scene_stats: List[Dict[str, Any]] = []
+    cum_sec = 0.0
     pos = 0
     while True:
         idx = text.find("collage_diorama", pos)
@@ -233,7 +251,26 @@ def check_diorama_craft_ts(ts_path: Path) -> List[str]:
         if re.search(r'type\s*:\s*["\']collage_diorama["\']', block):
             id_m = re.search(r'\bid\s*:\s*["\']([^"\']+)["\']', block)
             sid = id_m.group(1) if id_m else f"offset-{start}"
+            dur_m = re.search(r'\bdurationSec\s*:\s*([0-9.]+)', block)
+            dur_sec = float(dur_m.group(1)) if dur_m else 6.0
+            mid_frame = int(round((cum_sec + dur_sec * 0.5) * fps))
+            cum_sec += dur_sec
+
             has_video = bool(re.search(r'\bbgVideoSrc\s*:', block))
+            has_scale_rig = bool(re.search(r'\bscaleRig\s*:', block))
+            has_mechanics = bool(
+                re.search(r'\b(scaleRig|physicsSpills|stackBuilds|arcTransfers)\s*:', block)
+            )
+            layer_count = len(re.findall(r'\bsrc\s*:', block))
+            scene_stats.append(
+                {
+                    "id": sid,
+                    "layerCount": layer_count,
+                    "hasScaleRig": has_scale_rig,
+                    "midFrame": mid_frame,
+                }
+            )
+
             if not has_video:
                 motion_hits = len(
                     re.findall(
@@ -242,21 +279,34 @@ def check_diorama_craft_ts(ts_path: Path) -> List[str]:
                     )
                 ) + len(re.findall(r'enterStyle\s*:\s*["\']stamp-drop["\']', block))
                 if motion_hits == 0:
-                    warns.append(
-                        f"[static-diorama] `{sid}` has no keyframes/scaleRig/physicsSpills/travel motion — avoid flat static scenes."
+                    errs.append(
+                        f"[static-diorama] `{sid}` has 0 motion cues — static still scenes are FORBIDDEN. "
+                        "Add 2-3 purposeful context-matched story actions (keyframes/scaleRig/stackBuilds/arcTransfers/physicsSpills)."
                     )
                 elif motion_hits < 2:
                     warns.append(
                         f"[sparse-diorama-motion] `{sid}` has only {motion_hits} motion cue — aim for 2-3 purposeful context-matched story actions per scene."
                     )
-                has_scale_rig = bool(re.search(r'\bscaleRig\s*:', block))
-                layer_count = len(re.findall(r'\bsrc\s*:', block))
-                min_layers = 3 if has_scale_rig else 5
-                if layer_count < min_layers:
-                    warns.append(
-                        f"[low-diorama-density] `{sid}` has only {layer_count} layer props (< {min_layers}). "
-                        "Fill 75%+ of the stage with architectural backdrop + Hero Scale leads + 4-6 contextual foreground/midground props."
+
+                # Hard-Fail: PPT icon + arrow flowchart layout
+                if "icon_paper_arrow" in block and layer_count <= 4 and not has_mechanics:
+                    errs.append(
+                        f"[ppt-arrow-flowchart] `{sid}` uses `icon_paper_arrow` with only {layer_count} sparse layers — "
+                        "PPT icon+arrow flowchart layouts are FORBIDDEN. Build a rich 3D miniature stage instead."
                     )
+
+                hard_min_layers = 2 if has_scale_rig else 3
+                if layer_count < hard_min_layers:
+                    errs.append(
+                        f"[low-diorama-density] `{sid}` has only {layer_count} layer props (< {hard_min_layers} Hard-Fail minimum). "
+                        "Place 3-5 clean non-overlapping hero/prop layers on a rich 1-point perspective 3D diorama stage."
+                    )
+                elif layer_count >= 9:
+                    warns.append(
+                        f"[overcrowded-diorama] `{sid}` has {layer_count} foreground layers (>= 9). "
+                        "Avoid overcrowding/overlapping cutouts — let the 1-point perspective 3D stage carry background depth and keep 3-5 clean hero/prop layers."
+                    )
+
                 heights = [int(h) for h in re.findall(r'\bheight\s*:\s*(\d+)', block)]
                 if not has_scale_rig and heights and max(heights) < 520:
                     warns.append(
@@ -265,38 +315,67 @@ def check_diorama_craft_ts(ts_path: Path) -> List[str]:
                     )
         pos = end + 1
 
-    # 2. Enforce shared Vox asset diversity caps (no 7-8x repetitive reuse of props or stages!)
-    if "VoxCollageEpisode" in text or "collage_diorama" in text:
-        debris_tokens = ("crumpled", "torn", "single_bean", "single_coin", "pencil", "memo", "part_scale_")
-        bg_list = re.findall(r'\bbgSrc\s*:\s*"([^"]+)"', text)
-        bg_counts: Dict[str, int] = defaultdict(int)
-        for idx_bg, bg in enumerate(bg_list):
-            bg_counts[bg] += 1
-            if idx_bg > 0 and bg_list[idx_bg - 1] == bg:
-                warns.append(
-                    f"[consecutive-same-stage] Stage `{bg}` repeated in back-to-back scenes (#{idx_bg} & #{idx_bg + 1}). "
-                    "Alternate backgrounds or generate new topic-specific stages."
-                )
-        for bg, cnt in bg_counts.items():
-            if cnt > 2:
-                warns.append(
-                    f"[overused-stage] Stage `{bg}` used {cnt} times (> 2 cap). Generate 2-3 new topic-specific backdrops."
-                )
-
-        prop_counts: Dict[str, int] = defaultdict(int)
-        for p in re.findall(r'\bsrc\s*:\s*"([^"]+\.(?:png|jpe?g|webp))"', text):
-            if any(tok in p for tok in debris_tokens):
-                continue
-            prop_counts[p] += 1
-        for p, cnt in sorted(prop_counts.items(), key=lambda kv: -kv[1]):
-            cap = 4 if "/characters/" in p else 3
-            if cnt > cap:
-                warns.append(
-                    f"[overused-prop] `{p}` reused {cnt} times (> {cap} cap). "
-                    "Generate fresh context-matched chroma-green packs (3-4 packs / 20-28 props per 1-min episode)."
+    # 3. Hard-Fail: Subtitle single-line length <= 26 chars (preserve semantic \n breaks!)
+    sub_records: List[Dict[str, Any]] = []
+    for m in re.finditer(
+        r'startSec\s*:\s*([0-9.]+)\s*,\s*endSec\s*:\s*([0-9.]+)\s*,\s*text\s*:\s*"([^"]+)"',
+        text,
+        re.DOTALL,
+    ):
+        s0, s1, raw_txt = float(m.group(1)), float(m.group(2)), m.group(3)
+        sub_mid = int(round(((s0 + s1) * 0.5) * fps))
+        for line in raw_txt.split("\\n"):
+            clean = line.strip()
+            clen = len(clean)
+            sub_records.append({"chars": clen, "line": clean, "midFrame": sub_mid})
+            if clen > 26:
+                errs.append(
+                    f"[subtitle-line-too-long] `{clean}` ({clen} chars > 26 max at frame {sub_mid}). "
+                    "Preserve semantic `\\n` line breaks (never `.replace('\\n', ' ')`)."
                 )
 
-    return warns
+    # 4. Enforce shared Vox asset diversity caps (no 7-8x repetitive reuse of props or stages!)
+    debris_tokens = ("crumpled", "torn", "single_bean", "single_coin", "pencil", "memo", "part_scale_")
+    bg_list = re.findall(r'\bbgSrc\s*:\s*"([^"]+)"', text)
+    bg_counts: Dict[str, int] = defaultdict(int)
+    for idx_bg, bg in enumerate(bg_list):
+        bg_counts[bg] += 1
+        if idx_bg > 0 and bg_list[idx_bg - 1] == bg:
+            warns.append(
+                f"[consecutive-same-stage] Stage `{bg}` repeated in back-to-back scenes (#{idx_bg} & #{idx_bg + 1}). "
+                "Alternate backgrounds or generate new topic-specific stages."
+            )
+    for bg, cnt in bg_counts.items():
+        if cnt > 2:
+            warns.append(
+                f"[overused-stage] Stage `{bg}` used {cnt} times (> 2 cap). Generate 2-3 new topic-specific backdrops."
+            )
+
+    prop_counts: Dict[str, int] = defaultdict(int)
+    for p in re.findall(r'\bsrc\s*:\s*"([^"]+\.(?:png|jpe?g|webp))"', text):
+        if any(tok in p for tok in debris_tokens):
+            continue
+        prop_counts[p] += 1
+    for p, cnt in sorted(prop_counts.items(), key=lambda kv: -kv[1]):
+        cap = 4 if "/characters/" in p else 3
+        if cnt > cap:
+            warns.append(
+                f"[overused-prop] `{p}` reused {cnt} times (> {cap} cap). "
+                "Generate fresh context-matched chroma-green packs (3-4 packs / 20-28 props per 1-min episode)."
+            )
+
+    # 5. Build Worst-Case QA Targets for mandatory pre-render still inspection
+    if scene_stats:
+        qa_targets["openingScene"] = scene_stats[0]
+        qa_targets["lowestDensityScenes"] = sorted(
+            scene_stats, key=lambda s: (s["layerCount"], s["midFrame"])
+        )[:3]
+    if sub_records:
+        qa_targets["longestSubtitleLines"] = sorted(
+            sub_records, key=lambda r: -r["chars"]
+        )[:2]
+
+    return errs, warns, qa_targets
 
 
 def check_diorama_videos_ts(ts_path: Path) -> List[str]:
@@ -350,6 +429,7 @@ def main() -> None:
 
     errors: List[str] = []
     warnings: List[str] = []
+    qa_targets: Dict[str, Any] = {}
 
     if args.storyboard:
         sb = json.loads(Path(args.storyboard).read_text(encoding="utf-8"))
@@ -364,17 +444,21 @@ def main() -> None:
         ts_path = Path(args.ts_episode)
         errors.extend(check_unique_assets_ts(ts_path))
         errors.extend(check_comic_puppets_ts(ts_path))
-        warnings.extend(check_diorama_craft_ts(ts_path))
+        d_errs, d_warns, qa_targets = check_diorama_craft_ts(ts_path)
+        errors.extend(d_errs)
+        warnings.extend(d_warns)
         if args.require_i2v:
             errors.extend(check_diorama_videos_ts(ts_path))
 
-    result = {
+    result: Dict[str, Any] = {
         "passed": len(errors) == 0,
         "errorCount": len(errors),
         "warningCount": len(warnings),
         "errors": errors,
         "warnings": warnings,
     }
+    if qa_targets:
+        result["worstCaseQaTargets"] = qa_targets
     print(json.dumps(result, ensure_ascii=False, indent=2))
     if not result["passed"]:
         sys.exit(1)

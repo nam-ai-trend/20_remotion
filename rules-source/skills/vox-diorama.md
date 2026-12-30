@@ -27,9 +27,20 @@ description: Produce Vox-style handcrafted 3D paper-cutout & corrugated cardboar
   - 동일 핵심 소품(`props/`, `icons/`): **최대 3회 상한** *(캐릭터 `char_*` ≤ 4회, 바닥 잔해 `crumpled/torn/single_*` 예외)*.
   - 동일 배경 무대(`stage_*`): **최대 2회 상한** + **연속 2씬 동일 배경 금지**.
 
-### 3. 화면 밀도 75~85% 3단 공간 구성 (빈 화면 금지)
-- 빈 평면 바닥(`stage_topdown_desk`)에 소품 2개만 놓는 구도 금지.
-- 모든 씬은 **① 입체 공간 배경(`z3d: -0.6~-0.2`) + ② Hero Scale 주연 2~3개(`height: 620~820px`) + ③ 맥락 소품 4~6개(`z3d: 0.35~0.8`)**로 화면 75%+를 채운다.
+### 3. 1점 투시 3D 미니어처 무대 + 정예 3~5개 3분할 배치 (과밀·겹침·빈 화면 모두 방지!)
+- **코딩 전 번들 레퍼런스 3종 강제 열람**: 스토리보드 작성 전 반드시 `ref/vox-diorama/master_style_bible.png`, `ref/vox-diorama/STYLE_GUIDE.md`, `ref/vox-diorama/ASSETS.md`를 확인한다.
+- **배경 무대(`stage_*`) 1점 투시 3D 공식 & 공용 저장**:
+  - 신규 입체 무대(1분=2~3장, 5분=6~8장)는 반드시 **1점 투시 3D 미니어처 세트**(실내 방·야외 거리·창고·사무실 등)로 생성한다: **좌우 가장자리에 건축·가구 디테일을 풍성하게 배치하고, 중앙 바닥/도로와 상단 벽/하늘은 주연 컷아웃과 그림자가 깔끔하게 설 수 있게 열어둔다.**
+  - 생성한 무대 배경은 `public/shared/vox-assets/backgrounds/stage_<topic>_*.png`에 따로 저장하고 `vox_asset_lib.py register`로 `ASSETS.md`에 누적 등록해 다음 에피소드에서도 재사용한다.
+- **전경 컷아웃(`fgLayers`) 정예 3~5개 3분할 배치 & 순차 빌드업 (덕지덕지 겹침 금지!)**:
+  - 배경 3D 세트가 공간 밀도의 60%를 책임지므로, 전경에는 **3~5개 정예 주연(좌: 인물 / 중: 핵심 오브젝트 / 우: 결과·보조 소품)**을 **서로 안 겹치게(Zero Overlap)** 바닥에 접지시켜 배치한다(`fgLayers` 3개 미만 Hard-Fail ERROR, 9개 이상 과밀 경고).
+  - 0초에 한꺼번에 다 띄우지 말고 **0s(무대+인물) → 2s(핵심 소품 등장+액션) → 4s(결과 소품+`pinNote` Hold)**로 순차 빌드업한다.
+  - **배경 사물 중복 금지 & 주제 무관 공용 에셋 혼입 금지**: 배경에 이미 그려진 오브젝트(예: 배경 금고문) 앞에 같은 PNG를 겹쳐 놓지 말고, `ASSETS.md` 재사용 시에도 현재 주제와 무관한 업종 소품(예: 무료배송 영상에 커피 에스프레소 머신·바리스타·커피컵 선반)은 절대 섞지 않는다.
+- **빈 배경 + 아이콘 2~3개 + 화살표(`icon_paper_arrow`) 일렬 PPT 플로우차트 금지** (`validate_storyboard.py` Hard-Fail ERROR).
+
+### 3.5 10분 롱폼 챕터 분할 릴레이 & 자막 `\n` 보존 (26자 강제)
+- **10분 롱폼 일괄 찍어내기 금지**: 5분 이상(40~100컷) 롱폼 스토리보드는 `build_episode.py`로 한 번에 통으로 생성하지 않고, 대본 8-Pass와 동일하게 **2~3챕터(15~20컷) 단위로 분할 설계·검증**해 중반 이후 저밀도 타협을 원천 차단한다.
+- **자막 `\n` 줄바꿈 보존 & 26자 상한 (Hard-Fail)**: Voice-First Gate에서 의미 분할된 `\n` 줄바꿈을 절대 제거(`.replace("\n", " ")`)하지 않는다. 단일 행이 **26자를 초과하면 `validate_storyboard.py`에서 즉시 Hard-Fail ERROR**로 차단한다.
 
 ### 4. 에셋-연동 7종 문맥 모션 (정지 화보 금지 × 과도한 무한 흔들림 금지)
 매 씬(`5~7초`)마다 대사 문맥에 1:1로 맞춘 **최소 2~3개의 목적성 있는 스토리 액션**을 배치하고, 액션 종료 후 안정적으로 Hold한다:
@@ -74,10 +85,15 @@ description: Produce Vox-style handcrafted 3D paper-cutout & corrugated cardboar
     --description "주제 전용 입체 무대 설명" --tags "키워드" --source <ep>
   ```
 
-### Step 3 — Remotion TS 구현 · 정적 검증 · 스틸 QA
+### Step 3 — Remotion TS 구현 · Hard-Fail 정적 검증 · 취약 컷 타겟팅 선검수
 ```bash
 python3 pipeline/validate_storyboard.py --ts-episode src/data/<ep>.ts
 pnpm typecheck
 printf "n\n" | npx remotion bundle src/index.ts --out-dir build --quiet
 ```
-- 경고(`[legacy-2d-ppt-scene]`, `[overused-prop]`, `[overused-stage]`, `[consecutive-same-stage]`, `[low-diorama-density]`, `[sparse-diorama-motion]`)가 0건이 되도록 보정한 뒤 대표 프레임 스틸 검수 → 최종 렌더링!
+- **Hard-Fail ERROR 0건 필수**: `[legacy-2d-ppt-scene]`, `[static-diorama]`, `[ppt-arrow-flowchart]`, `[low-diorama-density]`, `[subtitle-line-too-long]`가 1건이라도 있으면 렌더 진입 금지. 경고(`[overused-prop]`, `[overused-stage]`, `[consecutive-same-stage]`, `[sparse-diorama-motion]`)도 0건으로 정리한다.
+- **취약 컷 자동 타겟팅 선검수 (임의 샘플링 금지)**: `validate_storyboard.py`가 출력한 `worstCaseQaTargets` 프레임들을 **반드시 우선 스틸 추출(`npx remotion still`)**해 육안 검수한다:
+  1. **0초 오프닝 씬 (`openingScene`)** 무조건 포함
+  2. `layerCount`가 가장 적은 **저밀도 하위 3개 씬 (`lowestDensityScenes`)**
+  3. **자막 길이가 가장 긴 상위 2개 프레임 (`longestSubtitleLines`)**
+  4. 롱폼(5분+)은 풀 렌더 전 **전 구간 20~30컷 미니 컨택트 시트**를 먼저 뽑아 PPT화·저밀도·자막 넘침 0건을 확인한 뒤에만 풀 렌더를 실행한다.
