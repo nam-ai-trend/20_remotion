@@ -77,7 +77,10 @@ description: Produce Vox-style handcrafted 3D paper-cutout & corrugated cardboar
     --spec episodes/<ep>/pack_01_spec.json \
     --rim-px 4
   ```
-- 신규 입체 무대 배경 2~3장도 `register`로 도감에 등록한다:
+- 신규 입체 무대 배경 2~3장(5분 이상은 6~8장)은 아래 **3종 무대 프롬프트 공식**을 주제에 맞게 골라 Flow CLI(`--ref ref/vox-diorama/master_style_bible.png`)로 생성한 뒤 `register`로 도감에 등록한다 (**전경 캐릭터·텍스트 없이 빈 3D 무대만 생성**):
+  - **① 야외 거리·도시 (노을/밤거리)**: `"Handcrafted 3D paper-cutout and corrugated cardboard miniature diorama stage of [TOPIC STREET/CITY, e.g. sunset city avenue / midnight delivery street], 1-point perspective open center road leading into depth, layered cardboard buildings, streetlamps, trees and benches framing left and right edges, clean warm sunset ochre or deep midnight indigo paper sky with paper sun/moon and clouds at top, warm studio key lighting, same 5-color palette and tactile cardboard/newsprint craft texture as reference style bible. EMPTY stage — NO characters, NO people, NO floating foreground props, NO text, NO watermark."`
+  - **② 실내 1점 투시 룸·창고·사무실**: `"Handcrafted 3D paper-cutout and corrugated cardboard miniature box-room diorama of [TOPIC INTERIOR, e.g. logistics warehouse / cozy living room / office], 1-point perspective wide open wooden/cardboard center floor for foreground shadows, low-detail clean matte navy or warm cream back wall with a round window, shelves/furniture/boxes framing left and right walls, warm overhead studio lighting, same style and palette as reference style bible. EMPTY stage — NO people, NO text, NO watermark."`
+  - **③ 상징·금고·극장 무대**: `"Handcrafted 3D paper-cutout and corrugated cardboard miniature theater/vault diorama stage of [TOPIC METAPHOR, e.g. giant bank vault interior / layered paper curtain theater], dramatic symmetrical framing with open center floor space and clean contrast backdrop so foreground standees pop clearly, warm theatrical rim lighting, same tactile cardboard texture as reference style bible. EMPTY stage — NO people, NO text, NO watermark."`
   ```bash
   python3 pipeline/vox_asset_lib.py register \
     --file public/shared/vox-assets/backgrounds/stage_<topic>_01.png \
