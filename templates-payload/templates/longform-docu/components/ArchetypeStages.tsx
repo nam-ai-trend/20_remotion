@@ -1074,7 +1074,7 @@ export const StageArtDeco: React.FC<{
 
         <div style={{ position: "absolute", left: "50%", top: 132, width: 1180, marginLeft: -590, textAlign: "center", transform: `scale(${interpolate(titlePop, [0, 1], [0.92, 1])})` }}>
           <div style={{ display: "inline-block", padding: "6px 26px", border: "1px solid #E8C15A", background: "rgba(10,9,7,0.88)", fontFamily: TYPOGRAPHY.mono, fontSize: 20, letterSpacing: 5, color: "#F6D97C" }}>
-            THE ROARING TWENTIES // 1921 — 1929
+            {shot.kicker || "ARCHIVE RECORD"}
           </div>
           <div style={{ fontFamily: TYPOGRAPHY.sans, fontSize: 66, fontWeight: 900, letterSpacing: "-0.02em", marginTop: 18, color: "#F7DC80", textShadow: "0 4px 0 #5E4312, 0 0 28px rgba(255,194,26,0.42)" }}>
             {shot.headline}
@@ -1101,22 +1101,35 @@ export const StageArtDeco: React.FC<{
             })}
           </div>
 
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end" }}>
-            <div>
-              <div style={{ fontFamily: TYPOGRAPHY.mono, fontSize: 19, color: "#B89E60", letterSpacing: 2 }}>AUG 1921 BASE</div>
-              <div style={{ fontFamily: TYPOGRAPHY.mono, fontSize: 54, fontWeight: 900, color: "#D6C59A" }}>~63 PT</div>
-            </div>
-            <div style={{ textAlign: "center" }}>
-              <div style={{ fontFamily: TYPOGRAPHY.mono, fontSize: 22, letterSpacing: 3, color: "#FFC21A" }}>DOW JONES SURGE</div>
-              <div style={{ fontFamily: TYPOGRAPHY.mono, fontSize: 108, fontWeight: 900, lineHeight: 1, color: "#FFE588", textShadow: "0 6px 0 #5C4110, 0 0 36px rgba(255,194,26,0.5)", fontVariantNumeric: "tabular-nums" }}>
-                {dowVal} PT
+          {shot.flapRows && shot.flapRows.length >= 2 ? (
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 24 }}>
+              <div>
+                <div style={{ fontFamily: TYPOGRAPHY.mono, fontSize: 19, color: "#B89E60", letterSpacing: 2 }}>{shot.flapRows[0].label}</div>
+                <div style={{ fontFamily: TYPOGRAPHY.mono, fontSize: 48, fontWeight: 900, color: "#D6C59A" }}>{shot.flapRows[0].tag}</div>
+              </div>
+              <div style={{ textAlign: "center" }}>
+                <div style={{ fontFamily: TYPOGRAPHY.mono, fontSize: 22, letterSpacing: 3, color: "#FFC21A" }}>{shot.flapRows[1].label}</div>
+                <div style={{ fontFamily: TYPOGRAPHY.mono, fontSize: 82, fontWeight: 900, lineHeight: 1.05, color: "#FFE588", textShadow: "0 6px 0 #5C4110, 0 0 36px rgba(255,194,26,0.5)", fontVariantNumeric: "tabular-nums" }}>
+                  {shot.flapRows[1].tag}
+                </div>
+              </div>
+              <div style={{ textAlign: "right" }}>
+                <div style={{ fontFamily: TYPOGRAPHY.mono, fontSize: 19, color: "#FFC21A", letterSpacing: 2 }}>{shot.flapRows[2]?.label ?? shot.chapterNum}</div>
+                <div style={{ fontFamily: TYPOGRAPHY.mono, fontSize: 48, fontWeight: 900, color: "#FFC21A" }}>{shot.flapRows[2]?.tag ?? shot.highlightWord ?? "KEY"}</div>
               </div>
             </div>
-            <div style={{ textAlign: "right" }}>
-              <div style={{ fontFamily: TYPOGRAPHY.mono, fontSize: 19, color: "#FFC21A", letterSpacing: 2 }}>SEP 1929 PEAK</div>
-              <div style={{ fontFamily: TYPOGRAPHY.mono, fontSize: 54, fontWeight: 900, color: "#FFC21A" }}>≈ 6.0×</div>
+          ) : (
+            <div style={{ textAlign: "center", padding: "12px 0" }}>
+              {shot.highlightWord && (
+                <div style={{ fontFamily: TYPOGRAPHY.mono, fontSize: 24, letterSpacing: 4, color: "#FFC21A", marginBottom: 14 }}>
+                  {shot.highlightWord}
+                </div>
+              )}
+              <div style={{ fontFamily: TYPOGRAPHY.sans, fontSize: 44, fontWeight: 800, lineHeight: 1.35, color: "#FFE588", wordBreak: "keep-all" }}>
+                {shot.subline || shot.chapterTitle}
+              </div>
             </div>
-          </div>
+          )}
 
           <div style={{ marginTop: 26, height: 22, background: "#1B170F", border: "1px solid #8E6C20", padding: 3 }}>
             <div style={{ width: `${16 + gaugeP * 84}%`, height: "100%", background: goldGrad, boxShadow: "0 0 22px rgba(255,194,26,0.5)" }} />

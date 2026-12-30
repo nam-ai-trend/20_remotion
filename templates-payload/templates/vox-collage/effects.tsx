@@ -400,6 +400,14 @@ export const CollageSubtitleLayer: React.FC<{ subtitles: SubtitleCue[] }> = ({ s
     );
   };
 
+  const longestLine = Math.max(
+    ...active.text.split("\n").map((l) => l.trim().length),
+    1
+  );
+  // 1.5x enlarged 16:9 editorial subtitle (60px default, auto-scales cleanly for longer lines)
+  const subFontSize =
+    longestLine <= 22 ? 60 : longestLine <= 28 ? 54 : longestLine <= 34 ? 48 : 42;
+
   return (
     <AbsoluteFill
       style={{
@@ -415,16 +423,18 @@ export const CollageSubtitleLayer: React.FC<{ subtitles: SubtitleCue[] }> = ({ s
           opacity: alpha,
           backgroundColor: "rgba(17, 18, 20, 0.92)",
           color: T.white,
-          borderLeft: `6px solid ${T.yellow}`,
-          boxShadow: "0 10px 28px rgba(0, 0, 0, 0.38)",
+          borderLeft: `7px solid ${T.yellow}`,
+          boxShadow: "0 12px 32px rgba(0, 0, 0, 0.42)",
           fontFamily: T.fonts.sans,
-          fontSize: 40,
-          fontWeight: 700,
-          lineHeight: 1.38,
+          fontSize: subFontSize,
+          fontWeight: 800,
+          lineHeight: 1.32,
           letterSpacing: "-0.02em",
-          padding: "11px 28px",
-          maxWidth: 1620,
+          padding: "14px 36px",
+          maxWidth: 1680,
           textAlign: "center",
+          whiteSpace: "pre-line",
+          wordBreak: "keep-all",
         }}
       >
         {renderText(active.text, active.highlights)}

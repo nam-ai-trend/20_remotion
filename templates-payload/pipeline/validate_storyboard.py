@@ -328,9 +328,9 @@ def check_diorama_craft_ts(
             clean = line.strip()
             clen = len(clean)
             sub_records.append({"chars": clen, "line": clean, "midFrame": sub_mid})
-            if clen > 26:
+            if clen > 30:
                 errs.append(
-                    f"[subtitle-line-too-long] `{clean}` ({clen} chars > 26 max at frame {sub_mid}). "
+                    f"[subtitle-line-too-long] `{clean}` ({clen} chars > 30 max at frame {sub_mid}). "
                     "Preserve semantic `\\n` line breaks (never `.replace('\\n', ' ')`)."
                 )
 

@@ -284,6 +284,13 @@ export const EditorialSubtitle: React.FC<{
     );
   }
 
+  const longestLine = Math.max(
+    ...active.text.split("\n").map((l) => l.trim().length),
+    1
+  );
+  const subFontSize =
+    longestLine <= 26 ? 54 : longestLine <= 34 ? 46 : 40;
+
   return (
     <div
       style={{
@@ -305,7 +312,8 @@ export const EditorialSubtitle: React.FC<{
           borderRight: "1px solid rgba(255,255,255,0.14)",
           borderBottom: "1px solid rgba(255,255,255,0.14)",
           padding: "16px 34px",
-          maxWidth: "94%",
+          maxWidth: "90%",
+          textAlign: "center",
           transform: `translateY(${interpolate(slam, [0, 1], [14, 0])}px) scale(${interpolate(slam, [0, 1], [1.04, 1])})`,
           boxShadow: "0 16px 40px rgba(0,0,0,0.7)",
         }}
@@ -313,12 +321,14 @@ export const EditorialSubtitle: React.FC<{
         <span
           style={{
             fontFamily: TYPOGRAPHY.sans,
-            fontSize: 57,
+            fontSize: subFontSize,
             fontWeight: 800,
             letterSpacing: "-0.025em",
-            lineHeight: 1.2,
+            lineHeight: 1.28,
             color: KINETIC_PALETTE.ink,
-            whiteSpace: "nowrap",
+            whiteSpace: "pre-line",
+            wordBreak: "keep-all",
+            overflowWrap: "break-word",
           }}
         >
           {parts}
