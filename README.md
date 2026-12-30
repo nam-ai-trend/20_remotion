@@ -45,10 +45,10 @@ Antigravity, Claude Code, Codex, Gemini Agent, GPT Work, Pickle, Muse 등 다양
   - 설치 시 **`notebooklm-mcp-cli`**(0원 심층 리서치)와 **`gflow-cli`**(Google Flow 이미지·영상 생성)를 자동 설치합니다. *(오프라인/제한 환경에서도 안전하게 스킵)*
   - `check_env` 및 `init_studio` 실행 시 미설치 또는 Google 미로그인 상태라면 `nlm login` / `flow auth login` 안내 알림(`alerts`)을 자동으로 표시합니다. (로그인은 반드시 본인 Google 계정으로 웹 브라우저에서 진행)
 - **완성형 번들 에셋 · 파이프라인 스크립트 & 동적 레지스트리**:
-  - SIL OFL 폰트 18종, 공용 스튜디오 효과음(`public/sfx/` 8종), 기본 CC0 앰비언트 음원(`public/bgm/` 2곡), **주제 맞춤형 0원 CC0 BGM 생성기(`pipeline/bgm_gen.py`)**, `vox-diorama` 마스터 스타일 바이블(`ref/vox-diorama/`)·38종 공용 컷아웃 에셋(`public/shared/vox-assets/`)·자동 슬라이서(`pipeline/vox_asset_lib.py`), `comic-history` 모직포 스타일 앵커(`ref/comic-history/`)·4×2 파츠 생성기(`pipeline/comic_puppet_gen.py`), `map-atlas` 무료 실측 DEM/위성 지형 생성기(`pipeline/map_atlas_prep.py`), 롱폼 다큐 유틸(`pd_media_fetch.py`, `watch_inspect.py`, `final_qa.py`), 사전 정적 검증기(`pipeline/validate_storyboard.py`), Three.js 3D 의존성(`three`, `@remotion/three`, `@react-three/fiber`)을 템플릿 설치 시 자동 배치합니다.
+  - SIL OFL 폰트 18종, 공용 스튜디오 효과음(`public/sfx/` 8종), 기본 CC0 앰비언트 음원(`public/bgm/` 2곡), **주제 맞춤형 0원 CC0 BGM 생성기(`pipeline/bgm_gen.py`)**, `vox-diorama` 마스터 스타일 바이블(`ref/vox-diorama/`)·38종 공용 컷아웃 에셋(`public/shared/vox-assets/`)·자동 슬라이서 및 도감 검색기(`pipeline/vox_asset_lib.py list/slice/register`), `comic-history` 모직포 스타일 앵커(`ref/comic-history/`)·4×2 파츠 생성기(`pipeline/comic_puppet_gen.py`), `map-atlas` 무료 실측 DEM/위성 지형 생성기(`pipeline/map_atlas_prep.py`), 롱폼 다큐 유틸(`pd_media_fetch.py`, `watch_inspect.py`, `final_qa.py`), **Hard-Fail 정적 검증 & 취약 컷 타겟팅기(`pipeline/validate_storyboard.py`)**, Three.js 3D 의존성(`three`, `@remotion/three`, `@react-three/fiber`)을 템플릿 설치 시 자동 배치합니다.
   - 일부 템플릿만 선택해 초기화하거나 `add_template`으로 추가해도 `src/core/registry.ts`가 자동 동기화되어 `pnpm typecheck`가 즉시 통과합니다.
-- **리텐션 기반 8-Pass 대본 스킬 (`docu-script`)**:
-  - 4단계 리텐션 뼈대(2박자 직격 훅 · 인과/2중 오픈 루프/에스컬레이션 본론 · 80~90% 회수 · 깔끔한 마무리), 정성 QA & Auto-Fix 수정 레시피, 엄격한 한국어 TTS 발음 정규화 규칙을 기본 탑재합니다.
+- **전 템플릿 공통 5단계 딥리서치 롱폼 파이프라인 (`docu-research` deep → `docu-script` 8-Pass)**:
+  - `#00`뿐만 아니라 `#01`~`#07` 어떤 템플릿으로든 5~15분 롱폼·다큐를 요청하면 자동으로 **NotebookLM MCP `deep` 딥리서치 → 8-Pass 리텐션 대본 → Voice-First TTS/자막 → 템플릿 전용 스킬(복수 템플릿 시 챕터 단위 분리 조합) → 렌더 QA**를 수행합니다.
 - **모듈형 로컬 TTS & 자동 폴백**:
   - 1순위: **Pinokio 기반 Qwen3-TTS** (단일 모델 선택 로딩: `VoiceDesign 1.7B` / `Base 0.6B` / `CustomVoice 0.6B`, `ref_text` 생략 시 `x-vector only` 자동 전환)
   - 2순위: 저사양 PC용 한국어 무료 로컬 폴백 **MeloTTS (MIT)**
@@ -63,7 +63,7 @@ Antigravity, Claude Code, Codex, Gemini Agent, GPT Work, Pickle, Muse 등 다양
 | 코드 | ID | 설명 |
 | :---: | :--- | :--- |
 | **`#01`** | `cartoon-explainer` | 19세기 Comic History 모직포·판지 관절 인형 (`v4.1`: 스토리보드-퍼스트 자유 키프레임 안무, Hero Scale 60~72%, Flow 4×2 모직포 파츠 필수·`parts: {}` 금지, 주제별 비-지도 배경 `bgImageSrc`, 대형 말풍선·1.5배 자막) |
-| **`#02`** | `vox-collage` | Vox 종이 컷아웃 & Three.js 3D 코드 디오라마 (`v3.0`: Hero Scale 60~80%, 대사 1:1 Beat-Lock & Hold, 38종 공용 에셋 + 물리·리깅) |
+| **`#02`** | `vox-collage` | Vox 종이 컷아웃 & Three.js 3D 코드 디오라마 (`v3.2`: 100% 3D 무대·구형 2D PPT 금지, 1점 투시 3D 무대 3종 프롬프트 공식 & 누적 저장, 정예 3~5개 3분할 배치·순차 빌드업, 7종 문맥 모션, `vox_asset_lib.py list`·Hard-Fail 검증 & `worstCaseQaTargets`) |
 | **`#03`** | `map-atlas` | Three.js 3D 에디토리얼 지도 아틀라스 (`v1.1`: `pipeline/map_atlas_prep.py` 위경도 1줄 무료 실측 DEM/위성 타일 자동 생성 + 프로시저럴 폴백) |
 | **`#04`** | `kinetic-typo` | 스위스 키네틱 타이포 & 에디토리얼 브리핑 (100% 코드 구동, 에셋 0원) |
 | **`#05`** | `tablet-sketch` | 아틀리에 태블릿 스케치 익스플레이너 (단일 캔버스 연필·스타일러스 드로잉) |
